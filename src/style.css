@@ -1,7 +1,7 @@
 @font-face {
-  font-family: Manrope;
+  font-family: Geist;
   font-weight: 200 800;
-  src: url('@fontsource-variable/manrope/files/manrope-latin-wght-normal.woff2') format('woff2');
+  src: url('@fontsource-variable/geist/files/geist-latin-wght-normal.woff2') format('woff2');
   font-display: swap;
 }
 @font-face {
@@ -25,7 +25,7 @@
   --mono: 500 12px Plex, monospace;
   color: var(--ink);
   font:
-    600 16px Manrope,
+    600 16px Geist,
     Arial,
     sans-serif;
   background: var(--paper);
@@ -132,7 +132,6 @@ nav,
 .location,
 .actions,
 .hello,
-.award,
 .options,
 .hint,
 .controls,
@@ -420,34 +419,13 @@ footer {
 footer > * {
   pointer-events: auto;
 }
-.award {
-  gap: 13px;
-  line-height: 1.5;
-  font-size: 15px;
-  width: fit-content;
-}
-.award > span {
-  display: grid;
-  place-items: center;
-  width: 48px;
-  height: 48px;
-  border-radius: 50%;
-  background: #ffdf963d;
-  color: #b96909;
-  border: 1px solid #e7952947;
-}
-.award small,
+
 .row small,
 summary small {
   display: block;
   color: var(--muted);
   font-size: 13px;
 }
-.award > svg {
-  color: var(--muted);
-  margin: 0 0 15px -6px;
-}
-.award:hover,
 .textlink:hover,
 aside a:hover,
 .social a:hover,
@@ -481,7 +459,7 @@ aside a:hover,
   top: 0;
 }
 .driving .intro,
-.driving .award,
+.driving .atlas-link,
 .driving .hint,
 .driving #stage:before {
   display: none;
@@ -514,44 +492,6 @@ aside a:hover,
 }
 .driving .circle {
   background: var(--solid);
-}
-#map {
-  width: 181px;
-  height: 128px;
-  bottom: 5vh;
-  left: var(--page);
-  background: #fff9eae8;
-  border-radius: 30px;
-  box-shadow: 0 6px 18px #0002;
-  padding: 9px;
-}
-#map span {
-  display: block;
-  position: relative;
-  border-radius: 49%;
-  height: 100%;
-  background: linear-gradient(97deg, #94c269 33%, #56cdde 34% 41%, #94c269 42%);
-}
-#map span:before {
-  position: absolute;
-  content: '';
-  inset: 17% 15%;
-  border: 7px solid #ffe4a0;
-  border-radius: 50%;
-}
-#map i {
-  position: absolute;
-  transform: translate(-50%, -50%);
-  width: 7px;
-  height: 7px;
-  background: #1c3a4c;
-  border-radius: 50%;
-}
-#map #dot {
-  background: #ff531c;
-  border: 2px solid white;
-  width: 14px;
-  height: 14px;
 }
 .instructions,
 #near {
@@ -810,17 +750,7 @@ details p {
 .timeline li::marker {
   color: var(--accent);
 }
-.medal {
-  color: #af6400;
-  background: #ffdc895e;
-  border-radius: 50%;
-  display: grid;
-  place-items: center;
-  width: 110px;
-  height: 110px;
-  margin-bottom: 27px;
-  animation: pulse 3s infinite;
-}
+
 form,
 label {
   display: grid;
@@ -1100,23 +1030,7 @@ pre {
   footer {
     bottom: 22px;
   }
-  .award {
-    gap: 8px;
-    font-size: 12px;
-  }
-  .award small {
-    font-size: 10px;
-  }
-  .award > span {
-    width: 36px;
-    height: 36px;
-  }
-  .award > svg {
-    display: none;
-  }
-  .award span svg {
-    width: 19px;
-  }
+
   .options {
     gap: 5px;
   }
@@ -1203,9 +1117,7 @@ pre {
   .intro h1 {
     font-size: 13vw;
   }
-  .award > span {
-    display: none;
-  }
+
   .intro .actions .pill {
     padding: 0 12px;
   }
@@ -1232,9 +1144,7 @@ pre {
   .actions .pill {
     height: 40px;
   }
-  .award {
-    display: none;
-  }
+
   footer {
     bottom: 10px;
     justify-content: flex-end;
@@ -1468,12 +1378,7 @@ pre {
     height: 44px;
     padding: 0 17px;
   }
-  .award {
-    font-size: 15px;
-  }
-  .award small {
-    font-size: 13px;
-  }
+
   footer {
     bottom: 30px;
   }

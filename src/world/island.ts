@@ -93,6 +93,14 @@ export function island(scene: T.Scene) {
       const { x, z } = road(k)
       return [x + s * Math.sin(k), 0.048 + bridgeHeight(x, z), z + s * Math.cos(k)]
     }
+    if (i % 3 === 0 && !(t > 5.46 && t < 6.1)) {
+      const a = point(t, -0.029),
+        d = point(t, 0.029),
+        f = point(t + pi / 53, 0.029),
+        e = point(t + pi / 53, -0.029)
+      for (const p of [a, d, f, e]) p[1] += 0.006
+      b.quad(a, d, f, e, '#fff6d7')
+    }
     for (const [a, d, c] of [
       [-0.87, -0.75, '#e3b875'],
       [-0.75, 0.75, '#ffdc9e'],
@@ -150,11 +158,11 @@ export function island(scene: T.Scene) {
   temple(b, -5.35, -0.3)
   campus(b, 1.45, -1.65)
   lab(b, 4.5, 1.05)
-  house(b, -8.33, -0.66, 0.89, red)
+  house(b, -8.33, -1.85, 0.89, red)
   house(b, -0.38, 1.5, 1.09, '#d94523')
   house(b, 1.51, 2.21, 0.79, '#356580')
   house(b, -0.24, 5.92, 0.76, '#d94928')
-  for (const p of places) shade(p.x, p.z, 2.5, 1.84)
+  for (const p of places.filter((p) => !p.zone)) shade(p.x, p.z, 2.5, 1.84)
   for (let i = 0; i < 8; i++) {
     const x = 2.32 + i * 0.697,
       z = -5.54 + Math.pow(i * 0.61, 2) * 0.106,
@@ -171,12 +179,6 @@ export function island(scene: T.Scene) {
         win.box(x + k * 0.191, j, z + 0.4, 0.108, 0.147, 0.032, win === lit ? '#ffe895' : '#a5d7e5')
       }
   }
-  // trophy
-  b.tube(5.2, 0.23, -4.1, 0.49, 0.46, slate)
-  b.tube(5.2, 0.64, -4.1, 0.21, 0.46, gold, 0.122)
-  b.tube(5.2, 1.09, -4.1, 0.18, 0.65, '#ff9d00', 0.514)
-  for (const k of [-1, 1])
-    b.add(new T.TorusGeometry(0.245, 0.048, 6, 15), 5.2 + 0.385 * k, 1.137, -4.1, 1, 1.1, 1, gold)
   b.box(7.97, 0.68, -2.39, 1.17, 1.36, 1.05, slate)
   for (let i = 0; i < 5; i++) lit.box(7.98, 0.29 + i * 0.213, -1.85, 0.83, 0.058, 0.04, cyan)
   b.tube(-6.28, 0.68, 3.69, 0.24, 1.36, white, 0.16)
@@ -212,19 +214,13 @@ export function island(scene: T.Scene) {
       )
     }
   }
-  // Nepal's double pennant
-  b.tube(-6.78, 1.79, -1.63, 0.044, 3.58, timber)
-  for (const y of [3.54, 3.06]) {
-    flags.tri([-6.78, y, -1.63], [-6.78, y - 0.67, -1.63], [-5.84, y - 0.67, -1.63], '#17418e')
-    flags.tri([-6.743, y - 0.09, -1.61], [-6.743, y - 0.63, -1.61], [-5.97, y - 0.63, -1.61], '#ee1435')
-    flags.ball(-6.53, y - 0.46, -1.568, 0.104, 0.101, 0.023, white)
-  }
   for (let i = 0; i < 530; i++) {
     const x = rand() * 20 - 10,
       z = rand() * 14.8 - 7.4,
       r = Math.hypot(x / 10, z / 7.36)
     if (
       r > 0.973 ||
+      (Math.abs(x) > 6 && Math.abs(z) < 1.16) ||
       Math.abs(Math.hypot(x / 6.92, z / (z < 0 ? 3.84 : 4.58)) - 1) < 0.225 ||
       Math.abs(x - river(z)) < 1.22 ||
       places.some((p) => distance(p, { x, z }) < 1.56) ||
@@ -245,10 +241,10 @@ export function island(scene: T.Scene) {
   }
   for (const [x, z, h] of [
     [-8.9, 1.6, 2.1],
-    [-9.34, 0.5, 1.42],
+    [-9.34, -1.42, 1.42],
     [-7.7, 2.24, 1.43],
     [-4.48, 2.41, 1.55],
-    [8.7, 0.66, 2.4],
+    [8.53, 1.69, 2.4],
     [8.27, 1.27, 1.72],
     [3.34, 2.77, 1.1],
     [-1.57, 3.12, 1.18],
@@ -257,7 +253,7 @@ export function island(scene: T.Scene) {
   // Lights and the lab workstation face the road.
   for (const [x, y, z] of [
     [-0.38, 1.52, 1.5],
-    [-8.32, 1.26, -0.65],
+    [-8.32, 1.26, -1.85],
     [1.52, 1.12, 2.2],
     [-0.24, 1.12, 5.92],
   ]) {
@@ -341,6 +337,7 @@ export function island(scene: T.Scene) {
   return {
     obstacles,
     pines,
+    town,
     clouds,
     animate(t: number, dark: number) {
       air.position.y = 5.35 + 0.23 * Math.sin(t * 0.65)
@@ -348,7 +345,7 @@ export function island(scene: T.Scene) {
 
       stream.position.y = Math.sin(t * 3) * 0.021
       stream.position.z = Math.cos(t * 2) * 0.057
-      lightMat.color.setScalar(0.83 + dark * 1.6)
+      lightMat.color.setScalar(0.83 + dark * (1.52 + 0.14 * Math.sin(t * 3)))
       fireflies.material.opacity = dark * (0.72 + 0.25 * Math.sin(t * 1.7))
       fireflies.visible = dark > 0.02
       fireflies.rotation.y = t * 0.05

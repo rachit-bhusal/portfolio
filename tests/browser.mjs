@@ -14,7 +14,7 @@ mkdirSync('docs', { recursive: true })
 function observe(page) {
   page.on('pageerror', (e) => errors.push(e.message))
   page.on('console', (m) => {
-    if (m.type() === 'error') errors.push(m.text())
+    if (['error', 'warning'].includes(m.type())) errors.push(m.text())
   })
   page.on('response', (r) => {
     if (r.status() >= 400) errors.push(r.url())
@@ -33,6 +33,10 @@ const a = (id) => '[data-action="' + id + '"]'
 async function axe(page) {
   const v = (await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa']).analyze())
     .violations
+  assert.deepEqual(
+    v.map((x) => [x.id, x.nodes.map((n) => n.target)]),
+    [],
+  )
   console.log(
     'WCAG checks',
     page.url(),
@@ -73,33 +77,69 @@ try {
   console.log('Rendered frames per second', await sample(p))
   await click(a('explore'))
   await p.waitForTimeout(1300)
-  const pos = () => p.locator('#dot').getAttribute('style')
+  const pos = () => p.locator('#map .car-arrow').getAttribute('transform')
   const old = await pos()
+  await shot('driving')
+  await axe(p)
+  console.log('Chase FPS', await sample(p))
+  await p.keyboard.down('ArrowUp')
   await p.keyboard.down('ArrowLeft')
-  await p.waitForTimeout(450)
+  await p.waitForTimeout(480)
   await p.keyboard.up('ArrowLeft')
+  await p.keyboard.up('ArrowUp')
   assert.notEqual(await pos(), old)
   await p.keyboard.press('r')
   await p.waitForTimeout(350)
   assert.equal(await pos(), old)
-  await p.keyboard.down('d')
+  await p.keyboard.down('s')
   await p.waitForTimeout(350)
-  await p.keyboard.up('d')
-  assert.notEqual(await pos(), old)
+  await p.keyboard.up('s')
+  assert.equal(await p.locator('#gear').textContent(), 'R')
   await click(a('reset'))
-  await p.waitForTimeout(300)
-  await shot('driving')
+  for (const name of ['Isometric', 'Cinematic', 'Orbit', 'Top down', 'Chase']) {
+    await p.keyboard.press('c')
+    await p.waitForFunction((name) => document.querySelector('#view').textContent === name, name)
+  }
+  await p.keyboard.press('l')
+  await p.waitForFunction(() => document.querySelector('#lights').textContent === 'Lights on')
+  await click('.dock [data-go=leadership]')
+  await p.waitForFunction(
+    () => document.querySelector('#map polyline').getAttribute('points')?.length > 10,
+  )
+  await p.keyboard.down('w')
+  await p.waitForTimeout(150)
+  await p.keyboard.up('w')
+  await p.waitForFunction(() => document.querySelector('#map polyline').getAttribute('points') === '')
+  await click(a('settings'))
+  await click(a('restore'))
+  await p.keyboard.press('m')
+  await click('.stops [data-pin=research]')
+  await shot('map')
+  await axe(p)
+  await click(a('more'))
+  await click(a('less'))
+  await click('#selected [data-go=research]')
+  await p.waitForSelector('dialog[open]:not(.mapview)')
+  assert.equal(new URL(p.url()).pathname, '/research')
+  await p.keyboard.press('Escape')
   for (const place of process.env.QUICK ? [] : places) {
     await click('#map')
-    await click('dialog [data-go="' + place.id + '"]')
-    await p.waitForFunction(
-      (id) => document.querySelector('dialog[open] #panelTitle')?.textContent.toLowerCase() === id,
-      place.id,
-    )
+    await click('.stops [data-pin="' + place.id + '"]')
+    assert.equal(await p.locator('#selected h3').textContent(), place.name)
+    await click('#selected [data-fast="' + place.id + '"]')
+    if (place.id === 'home') {
+      await p.waitForSelector('body:not(.driving)')
+      break
+    }
+    await p.waitForSelector('dialog[open]:not(.mapview)')
+    assert((await p.locator('dialog .inside').innerText()).length > 20, place.id)
+    if (place.id === 'leadership')
+      assert.match(await p.locator('dialog .inside').innerText(), /Vice President/)
+    if (place.id === 'cv') await p.waitForSelector('#pdf canvas')
     await p.keyboard.press('Escape')
     console.log('Visited', place.id)
   }
-  await click(a('exit'))
+  if (process.env.QUICK) await click(a('exit'))
   await click(a('sun'))
   await click(a('sun'))
   await p.waitForTimeout(1500)
@@ -110,12 +150,15 @@ try {
   await click(a('settings'))
   await p.selectOption('#quality', 'Low')
   await p.keyboard.press('Escape')
-  await click('[data-page=research]')
+  await p.keyboard.press('m')
+  await click('.stops [data-pin=research]')
+  await click('#selected [data-fast=research]')
   await click('[data-page="research/aquascan"]')
   await click('[aria-label="Fish 2"]')
   assert.match(await p.locator('.demo output').innerText(), /Partial/)
   await p.keyboard.press('Escape')
-  await click('[data-page=cv]')
+  await click(a('exit'))
+  await click('.intro [data-page=cv]')
   await p.waitForSelector('#pdf canvas:nth-child(2)')
   await click(a('plus'))
   assert.equal(await p.locator('#scale').innerText(), '125%')
@@ -215,13 +258,24 @@ try {
   const stick = await m.locator('#stick').boundingBox(),
     cdp = await phone.newCDPSession(m)
   const touch = async (type, x) =>
-    cdp.send('Input.dispatchTouchEvent', { type, touchPoints: x ? [{ x, y: stick.y + 57 }] : [] })
-  const start = await m.locator('#dot').getAttribute('style')
+    cdp.send('Input.dispatchTouchEvent', {
+      type,
+      touchPoints: x ? [{ x, y: stick.y + (type === 'touchMove' ? 8 : 57) }] : [],
+    })
+  const start = await m.locator('#map .car-arrow').getAttribute('transform')
   await touch('touchStart', stick.x + 55)
   await touch('touchMove', stick.x + 100)
   await m.waitForTimeout(580)
   await touch('touchEnd')
-  assert.notEqual(await m.locator('#dot').getAttribute('style'), start)
+  assert.notEqual(await m.locator('#map .car-arrow').getAttribute('transform'), start)
+  await shot('mobile-driving', m)
+  await m.tap('#map')
+  await shot('mobile-map', m)
+  await m.tap('.stops [data-pin=leadership]')
+  await m.tap(a('more'))
+  await m.waitForTimeout(550)
+  assert(await m.locator('.illustration').evaluate((el) => el.clientWidth > 810))
+  await m.tap(a('close'))
   await m.tap(a('exit'))
   await m.tap('[data-page=cv]')
   await m.waitForSelector('#pdf canvas')
@@ -242,7 +296,7 @@ try {
   await m.emulateMedia({ reducedMotion: 'reduce' })
   await m.goto(base)
   await m.waitForSelector('#stage.ready')
-  await m.tap('[data-go=about]')
+  await m.tap('.pin[data-go=about]')
   await m.waitForSelector('dialog[open]')
   assert(!(await m.locator('body.driving').count()))
   const noGL = await browser.newPage()

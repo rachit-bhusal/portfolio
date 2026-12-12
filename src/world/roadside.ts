@@ -1,0 +1,93 @@
+import * as T from 'three'
+import type { Driver } from './drive'
+import { ground } from './places'
+import { randomizer } from './kit'
+export function direction(scene: T.Scene) {
+  const arrows = new T.InstancedMesh(
+    new T.ConeGeometry(0.118, 0.29, 3),
+    new T.MeshBasicMaterial({ color: '#28faff', side: T.DoubleSide }),
+    160,
+  )
+  arrows.frustumCulled = false
+  scene.add(arrows)
+  const d = new T.Object3D()
+  return (drive: Driver, t: number) => {
+    arrows.count = 0
+    for (let i = 1; i < drive.path.length && arrows.count < 160; i++) {
+      const a = drive.path[i - 1],
+        b = drive.path[i]
+      const f = (t * 2.36) % 1,
+        x = a.x + (b.x - a.x) * f,
+        z = a.z + (b.z - a.z) * f
+      d.position.set(x, ground(x, z) + 0.048, z)
+      d.rotation.set(Math.PI / 2, Math.atan2(b.x - a.x, b.z - a.z), 0, 'YXZ')
+      d.updateMatrix()
+      arrows.setMatrixAt(arrows.count++, d.matrix)
+    }
+    arrows.instanceMatrix.needsUpdate = true
+  }
+}
+// Small instanced details share their materials and motion clocks.
+export function breeze(scene: T.Scene) {
+  const rand = randomizer(1234),
+    pivot = new T.Object3D()
+  const grass = new T.InstancedMesh(
+    new T.ConeGeometry(0.043, 0.21, 4),
+    new T.MeshLambertMaterial({ color: '#6fa13b' }),
+    176,
+  )
+  const leaves = new T.InstancedMesh(
+    new T.OctahedronGeometry(0.048),
+    new T.MeshBasicMaterial({ color: '#f4bd58' }),
+    34,
+  )
+  const wings = new T.InstancedMesh(
+    new T.OctahedronGeometry(0.055),
+    new T.MeshBasicMaterial({ color: '#ff9a28' }),
+    16,
+  )
+  scene.add(grass, leaves, wings)
+  const points = Array.from({ length: 176 }, () => {
+    const a = rand() * Math.PI * 2,
+      r = rand() * 0.074 + 0.865
+    return [10 * Math.sin(a) * r, 7.36 * Math.cos(a) * r]
+  })
+  return (t: number) => {
+    for (let i = 0; i < 176; i++) {
+      const [x, z] = points[i]
+      pivot.position.set(x, 0.104, z)
+      pivot.rotation.set(0.13, 0, 0.24 * Math.sin(t * 3 + x * 4 + z))
+      pivot.scale.setScalar(Math.abs(z) < 1.04 || Math.abs(x + 2.7) < 1.33 ? 0 : 1)
+      pivot.updateMatrix()
+      grass.setMatrixAt(i, pivot.matrix)
+      if (i < 34) {
+        pivot.position.set(
+          x + 0.4 * Math.cos(t + i),
+          1.8 - ((t * 0.4 + i * 0.45) % 1.8),
+          z + 0.19 * Math.sin(t + i),
+        )
+        pivot.scale.set(0.94, 0.44, 0.54)
+        pivot.rotation.x = i + t * 3
+        pivot.updateMatrix()
+        leaves.setMatrixAt(i, pivot.matrix)
+      }
+      if (i < 16) {
+        const j = Math.floor(i / 2),
+          s = i % 2 ? 1 : -1
+        pivot.position.set(
+          1.8 * Math.sin(j + t) + 0.038 * s,
+          0.63 + 0.26 * Math.cos(j * 4 + t),
+          3.36 + 0.46 * Math.cos(t * 0.74 + j),
+        )
+        pivot.rotation.set(0.31, 0, s * Math.sin(14 * t))
+        pivot.scale.set(1, 0.41, 0.82)
+        pivot.updateMatrix()
+        wings.setMatrixAt(i, pivot.matrix)
+      }
+    }
+    for (const m of [grass, leaves, wings]) {
+      m.frustumCulled = false
+      m.instanceMatrix.needsUpdate = true
+    }
+  }
+}

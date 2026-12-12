@@ -1,4 +1,3 @@
-import * as T from 'three'
 import { Batch, slate, red, gold, white, timber, glass, cyan, pi } from './kit'
 export function temple(b: Batch, x: number, z: number) {
   for (let i = 0; i < 3; i++)
@@ -104,40 +103,6 @@ export function lab(b: Batch, x: number, z: number) {
   b.tube(x, 2.58, z + 0.64, 0.25, 1.24, white, 0.32, 16, 0, 0, 1.05)
   b.tube(x, 2.91, z + 1.2, 0.35, 0.19, slate, 0.35, 16, 0, 0, 1.05)
   b.tube(x, 2.968, z + 1.3, 0.26, 0.03, cyan, 0.26, 16, 0, 0, 1.05)
-}
-export function rover() {
-  const b = new Batch(),
-    rubber = '#172432',
-    orange = '#ff630f'
-  b.box(0, 0.28, 0, 0.83, 0.28, 1.43, rubber)
-  b.box(0, 0.48, 0, 0.93, 0.32, 1.49, orange)
-  b.box(0, 0.71, -0.09, 0.84, 0.42, 0.9, '#184263')
-  b.box(0, 0.95, -0.09, 0.94, 0.12, 0.99, white)
-  for (const k of [-1, 1]) {
-    for (const z of [-0.47, 0.31]) b.box(k * 0.412, 0.73, z, 0.063, 0.44, 0.07, orange)
-    b.box(k * 0.304, 0.5, 0.76, 0.193, 0.145, 0.054, '#ffffc1')
-    b.box(k * 0.304, 0.5, -0.76, 0.2, 0.145, 0.054, red)
-    b.box(0, 0.275, k * 0.766, 1.01, 0.1, 0.09, slate)
-  }
-  b.box(0, 0.49, 0.759, 0.3, 0.095, 0.05, rubber)
-  b.beam([-0.32, 0.89, -0.4], [-0.39, 1.44, -0.55], 0.029, slate)
-  b.ball(-0.39, 1.44, -0.55, 0.07, 0.07, 0.07, gold)
-  const body = b.mesh(),
-    group = new T.Group(),
-    wheels = []
-  group.add(body)
-  for (const k of [-1, 1])
-    for (const z of [-0.46, 0.46]) {
-      const w = new Batch()
-      w.tube(0, 0, 0, 0.274, 0.23, rubber, 0.274, 14, 0, pi / 2)
-      w.tube(k * 0.121, 0, 0, 0.157, 0.03, white, 0.157, 10, 0, pi / 2)
-      w.box(k * 0.15, 0, 0, 0.026, 0.08, 0.2, slate)
-      const wheel = w.mesh()
-      wheel.position.set(k * 0.48, 0.28, z)
-      wheels.push(wheel)
-      group.add(wheel)
-    }
-  return { group, body, wheels }
 }
 export function balloon() {
   const b = new Batch()

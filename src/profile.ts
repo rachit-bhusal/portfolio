@@ -57,7 +57,7 @@ export const education = [
     'Arkansas Tech University',
     'MS in Information Technology',
     'Russellville, Arkansas · Fall 2025 – present',
-    'Graduate research in computer vision, machine learning and aquaculture. I also helped plan academic and social events through the Graduate Student Council.',
+    'Graduate research in computer vision, machine learning and aquaculture. I serve as Vice President of the Graduate Student Council, where I help plan academic and social events.',
   ],
   [
     'London Metropolitan University',

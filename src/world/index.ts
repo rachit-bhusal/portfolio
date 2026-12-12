@@ -1,7 +1,12 @@
 import * as T from 'three'
 import { island } from './island'
-import { rover } from './models'
-import { bridgeHeight, places, distance, road } from './places'
+import { berlinetta, trails } from './car'
+import { places, distance } from './places'
+import { centerDetails } from './details'
+import { rig } from './camera'
+import { motor } from './sound'
+import { direction, breeze } from './roadside'
+import { dashboard } from '../navigation'
 import { driving } from './drive'
 
 export function createWorld(stage: HTMLElement, visit: (id: string) => void, fallback: () => void) {
@@ -12,8 +17,7 @@ export function createWorld(stage: HTMLElement, visit: (id: string) => void, fal
     alpha: true,
     powerPreference: 'high-performance',
   })
-  const camera = new T.OrthographicCamera(-12, 12, 10, -10, 0.1, 120),
-    scene = new T.Scene()
+  const scene = new T.Scene()
   const sky = new T.HemisphereLight(0xfffbff, 0xffdcc3, 1.8),
     sun = new T.DirectionalLight(0xffe4ba, 2.37)
   sun.position.set(-9, 15, 7)
@@ -24,23 +28,48 @@ export function createWorld(stage: HTMLElement, visit: (id: string) => void, fal
   sun.shadow.radius = 3
   renderer.shadowMap.type = T.PCFShadowMap
   renderer.shadowMap.autoUpdate = false
-  scene.add(sky, sun)
+  scene.add(sky, sun, sun.target)
   const land = island(scene),
-    car = rover(),
     drive = driving(land.obstacles)
-  scene.add(car.group)
-  const shadow = new T.Mesh(
-    new T.CircleGeometry(0.89, 24),
-    new T.MeshBasicMaterial({ color: 0x471600, transparent: true, opacity: 0.24, depthWrite: false }),
-  )
-  shadow.rotation.x = -Math.PI / 2
-  shadow.scale.x = 0.68
-  car.group.add(shadow)
-  shadow.position.y = -0.015
+  const car = berlinetta(scene),
+    wind = breeze(scene),
+    effects = trails(scene),
+    guide = direction(scene),
+    details = centerDetails(scene)
+  const audio = motor(),
+    updateHud = dashboard(stage)
+  let physical: ReturnType<typeof import('./physics').physics> | undefined
+  let wings: ReturnType<typeof import('./districts').district>[] = []
+  let ready: Promise<void> | undefined,
+    dead = false,
+    request = 0
+  function load() {
+    return (ready ??= Promise.all([import('./districts'), import('./physics')])
+      .then(([{ district }, { physics }]) => {
+        if (dead) return
+        wings = [district(-1), district(1)]
+        wings.forEach((w) => {
+          scene.add(w.group)
+          drive.addObstacles(w.obstacles)
+        })
+        physical = physics(scene, drive)
+        physical.visible(mode)
+        renderer.shadowMap.needsUpdate = true
+      })
+      .catch((err) => {
+        console.error(err)
+        fallback()
+      }))
+  }
   const pins = [...stage.querySelectorAll<HTMLElement>('.pin')]
-  const dot = document.querySelector<HTMLElement>('#dot')!,
-    near = document.querySelector<HTMLButtonElement>('#near')!
   const reduce = matchMedia('(prefers-reduced-motion: reduce)')
+  const controls = rig(canvas, drive, reduce),
+    camera = controls.camera
+  let lightOverride: boolean | undefined,
+    accumulator = 0,
+    hudTime = 0,
+    bump = 0
+  const step = 1 / 100
   let mode = false,
     theme = 0,
     active = true,
@@ -49,12 +78,8 @@ export function createWorld(stage: HTMLElement, visit: (id: string) => void, fal
     w = 0,
     h = 0,
     zoom = 0,
-    cx = 0,
-    cz = 0,
     dark = 0,
     sunset = 0,
-    dx = 0,
-    dy = 0,
     frame = 0,
     quality = 'Auto',
     frames = 0,
@@ -98,10 +123,16 @@ export function createWorld(stage: HTMLElement, visit: (id: string) => void, fal
   const ray = new T.Raycaster(),
     pointer = new T.Vector2()
   function project() {
+    const used: { x: number; y: number }[] = []
     pins.forEach((el, i) => {
       const p = places[i]
       vec.set(p.x, p.h, p.z).project(camera)
       const hidden =
+        vec.z > 1 ||
+        vec.z < -1 ||
+        (!mode && p.zone !== 0) ||
+        (mode && distance(p, drive.pos) > 10.8) ||
+        used.some((v) => Math.abs(v.x - vec.x) * w < 91 && Math.abs(v.y - vec.y) * h < 97) ||
         (mode && vec.y > 0.68) ||
         (!mode && i >= 4) ||
         vec.x < -0.93 ||
@@ -110,6 +141,7 @@ export function createWorld(stage: HTMLElement, visit: (id: string) => void, fal
         vec.y < -0.88
       if (el.hidden !== hidden) el.hidden = hidden
       if (!hidden) {
+        used.push({ x: vec.x, y: vec.y })
         el.style.left = (vec.x * 0.5 + 0.5) * 100 + '%'
         el.style.top = (0.5 - vec.y * 0.5) * 100 + '%'
       }
@@ -134,9 +166,21 @@ export function createWorld(stage: HTMLElement, visit: (id: string) => void, fal
     frame++
     dirty = false
     if (!reduce.matches) t += dt
-    const { pos, vel } = drive
-    const arrived = mode ? drive.tick(dt) : ''
-    if (arrived) visit(arrived)
+    const { pos } = drive
+    let arrived = ''
+    if (mode && physical) {
+      accumulator += dt
+      while (accumulator >= step) {
+        arrived = drive.tick(step)
+        bump = Math.max(bump, drive.impact, physical.step(step))
+        accumulator -= step
+        if (arrived) {
+          accumulator = 0
+          break
+        }
+      }
+      physical.sync(accumulator / step)
+    }
     zoom = damp(zoom, Number(mode), 4.7, dt)
     dark = damp(dark, theme === 2 ? 1 : 0, 4, dt)
     sunset = damp(sunset, theme === 1 ? 1 : 0, 4, dt)
@@ -145,65 +189,50 @@ export function createWorld(stage: HTMLElement, visit: (id: string) => void, fal
     sky.intensity = 1.93 - dark * 0.56
     sun.intensity = 2.18 - 1.55 * dark - 0.25 * sunset
     sun.color.copy(day).lerp(warm, sunset).lerp(night, dark)
-    const intro = reduce.matches ? 0 : Math.exp(-3.6 * t)
-    const span = T.MathUtils.lerp(
-      Math.max(23.85, (18.15 * w) / h) * (1 + intro * 0.15),
-      Math.max(10.2, (9.3 * w) / h),
-      zoom,
-    )
-    camera.left = -span / 2
-    camera.right = span / 2
-    camera.top = (span * h) / w / 2
-    camera.bottom = -camera.top
-    camera.updateProjectionMatrix()
-    const x = pos.x * zoom,
-      z = pos.z * zoom
-    cx = damp(cx, x, 7, dt)
-    cz = damp(cz, z, 7, dt)
-    const y = 1.69 - 0.91 * zoom
-    camera.position.set(
-      cx + dx * (1 - zoom) + intro * 4,
-      y + 18 + zoom * (10 + Math.min(25, Math.max(0, -pos.z * 7))) + dy,
-      cz + 31,
-    )
-    camera.lookAt(cx, y, cz)
-    camera.updateMatrixWorld()
-    const speed = Math.hypot(vel.x, vel.z)
-    car.group.position.set(pos.x, 0.098 + bridgeHeight(pos.x, pos.z), pos.z)
-    car.group.rotation.y = drive.angle
-    car.group.scale.setScalar(1.14 - 0.18 * zoom)
-    car.body.position.y = 0.016 * Math.sin(t * 4) + speed * 0.006 * Math.sin(t * 17)
-    car.body.rotation.x = speed * 0.009 * Math.cos(t * 10)
-    car.wheels.forEach((w) => (w.rotation.x += speed * dt * 3))
+    controls.frame(w, h, t, dt, zoom, mode)
+    const lit = lightOverride ?? theme === 2
+    car.update(drive, zoom, dark, lit, dt)
+    const driving = mode || zoom > 0.1
+    wings.forEach((area, i) => {
+      const dx = Math.abs(pos.x - (i === 0 ? -18 : 18))
+      area.group.visible = driving && (dx < 28 || controls.name === 'Top down')
+      if (area.group.visible) area.update(t, dark, dx < 17 || controls.name === 'Top down', pos)
+    })
+    if (driving) {
+      effects.update(drive, dt, bump)
+      guide(drive, t)
+    }
+    if (Math.abs(pos.x) < 15 || !mode) {
+      details(t, dark)
+      if (frame % 2 === 0 || dirty) wind(t)
+    }
+    audio.update(mode, drive.speed, bump)
+    bump = 0
+    if (mode && (now - hudTime > 39 || arrived)) {
+      updateHud(drive, controls.name, theme, lit)
+      hudTime = now
+    }
+    const sx = mode ? Math.round(pos.x / 4) * 4 : 0
+    const change = Math.sin(t * 0.08) * 0.85
+    sun.position.set(sx - 9 + change, 15 - sunset * 6, 7 + change)
+    sun.target.position.x = sx
+    sun.target.updateMatrixWorld()
     land.animate(t, dark)
     land.clouds.forEach((m, i) => {
       m.position.x = clouds[i] + 0.43 * Math.sin(t * 0.22 + i)
       m.visible = zoom < 0.7
     })
-    if (mode) {
-      dot.style.left = 50 + pos.x * 4.6 + '%'
-      dot.style.top = 50 + pos.z * 6 + '%'
-      const p = places.find((p) => distance(pos, road(p.t)) < 1.32)
-      near.hidden = !p && !drive.target
-      near.dataset.open = drive.target ? '' : (p?.id ?? '')
-      const label = drive.target
-        ? 'Traveling to ' + places.find((q) => q.id === drive.target)?.name + ' · Cancel'
-        : p
-          ? 'Visit ' + p.name + ' ↵'
-          : ''
-      if (near.textContent !== label) near.textContent = label
-    }
-    if (mode && speed > 0.01 && frame % 3 === 0) renderer.shadowMap.needsUpdate = true
+    if ((mode && frame % 2 === 0) || (!mode && frame % 18 === 0)) renderer.shadowMap.needsUpdate = true
     project()
     renderer.render(scene, camera)
+    if (arrived) {
+      if (arrived === 'home') explore(false)
+      else visit(arrived)
+    }
     if (!stage.classList.contains('ready')) stage.classList.add('ready')
   }
-  function move(e: PointerEvent) {
-    if (reduce.matches || mode) return
-    dx = (e.clientX / innerWidth - 0.5) * 2.1
-    dy = (e.clientY / innerHeight - 0.5) * 1.5
-  }
   function click(e: MouseEvent) {
+    if (controls.skip) return
     const rect = canvas.getBoundingClientRect()
     pointer.set(
       ((e.clientX - rect.left) / rect.width) * 2 - 1,
@@ -217,32 +246,79 @@ export function createWorld(stage: HTMLElement, visit: (id: string) => void, fal
       .sort((a, b) => distance(a, hit.point) - distance(b, hit.point))[0]
     if (p) trip(p.id)
   }
-  function trip(id: string) {
-    if (reduce.matches || id === 'namaste') visit(id)
-    else {
-      explore(true)
-      drive.go(id)
-      if (!drive.target) visit(id)
+  function trip(id: string, fast = false) {
+    if (reduce.matches && !fast) {
+      if (id === 'home') explore(false)
+      else visit(id)
+      return
     }
+    explore(true)
+    const ticket = ++request
+    load().then(() => {
+      if (ticket !== request || dead || !mode) return
+      drive.go(id, fast)
+      if (fast) {
+        if (id === 'home') explore(false)
+        else {
+          dirty = true
+          requestAnimationFrame(() => {
+            if (mode && request === ticket) visit(id)
+          })
+        }
+      }
+    })
+  }
+  function reset() {
+    request++
+    drive.reset()
+    controls.reset()
+    effects.clear()
+    accumulator = 0
+    dirty = true
   }
   function explore(on: boolean) {
+    if (on) void load()
+    if (mode === on) return
     mode = on
+    physical?.visible(on)
     dirty = true
     document.body.classList.toggle('driving', on)
     if (!on) {
-      drive.reset()
+      reset()
+      physical?.reset()
       renderer.shadowMap.needsUpdate = true
+      guide(drive, 0)
     }
   }
+  function toggleLights() {
+    lightOverride = !(lightOverride ?? theme === 2)
+    dirty = true
+  }
+  const visibility = () => {
+    last = 0
+    if (document.hidden) {
+      drive.stop()
+      audio.update(false, 0, 0)
+    }
+  }
+  document.addEventListener('visibilitychange', visibility)
   canvas.addEventListener('click', click)
   canvas.addEventListener('webglcontextlost', fallback, { once: true })
-  window.addEventListener('pointermove', move)
+
   raf = requestAnimationFrame(render)
   return {
     drive,
     explore,
     trip,
     configure,
+    controls,
+    reset,
+    toggleLights,
+    audio,
+    resetWorld() {
+      reset()
+      physical?.reset()
+    },
     get mode() {
       return mode
     },
@@ -250,21 +326,31 @@ export function createWorld(stage: HTMLElement, visit: (id: string) => void, fal
       active = on
       dirty = true
       last = 0
-      if (!on) drive.stop()
+      if (!on) {
+        request++
+        drive.stop()
+        audio.update(false, 0, 0)
+      }
     },
     lighting(n: number) {
       theme = n
+      lightOverride = undefined
       dirty = true
     },
     dispose() {
       cancelAnimationFrame(raf)
       observer.disconnect()
-      window.removeEventListener('pointermove', move)
+      dead = true
+      controls.dispose()
+      audio.dispose()
+      car.dispose()
+      document.removeEventListener('visibilitychange', visibility)
       canvas.removeEventListener('click', click)
       canvas.removeEventListener('webglcontextlost', fallback)
       scene.traverse((m) => {
         if (m instanceof T.Mesh || m instanceof T.Points) {
           m.geometry.dispose()
+          if (m.material.map) m.material.map.dispose()
           m.material.dispose()
         }
       })

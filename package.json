@@ -7,15 +7,17 @@
     "build": "tsc --noEmit && vite build && node scripts/pages.mjs",
     "preview": "vite preview",
     "lint": "eslint src scripts api",
-    "test": "node tests/contact.mjs && node tests/browser.mjs",
+    "test": "node tests/contact.mjs && node tests/drive.mjs && node tests/browser.mjs",
     "format": "prettier --write src api scripts tests"
   },
   "engines": {
     "node": ">=22.18"
   },
   "dependencies": {
-    "@fontsource-variable/manrope": "^5.3.2",
+    "@fontsource-variable/bricolage-grotesque": "^5.3.2",
+    "@fontsource-variable/geist": "^5.3.1",
     "@fontsource/ibm-plex-mono": "^5.3.2",
+    "cannon-es": "^0.20.0",
     "lucide": "^1.91.0",
     "pdfjs-dist": "^6.5.438",
     "three": "^0.187.0"

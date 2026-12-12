@@ -76,7 +76,7 @@ export function setup(root: HTMLElement, id: string, visit: (id: string) => void
           cmd +
           '\n' +
           (cmd === 'help'
-            ? 'about education experience research papers skills awards contact resume namaste clear'
+            ? 'about education experience research papers skills leadership contact resume namaste clear'
             : 'Unknown command. Type help.')
     }
   }

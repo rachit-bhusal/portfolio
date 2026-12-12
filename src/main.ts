@@ -1,3 +1,4 @@
+import { bindMap, dock } from './navigation'
 import { home, flat, content, btn, icon, name, sections } from './ui'
 import { studies } from './profile'
 import { setup } from './extras'
@@ -44,8 +45,20 @@ function visit(id: string) {
   panel.classList.toggle('wide', id === 'cv')
   if (!panel.open) panel.showModal()
   panel.scrollTop = 0
+  panel.classList.toggle('mapview', id === 'map')
+  if (id === 'map') bindMap(panel, world?.drive)
+  if (id === 'menu' && world) {
+    $('.inside').innerHTML =
+      dock() +
+      '<a class="textlink" href="/recruiter">Recruiter Mode</a><button class="textlink" data-action="map">Full map</button>'
+  }
   if (world) world.active = false
   if (id === 'settings') {
+    const range = $<HTMLInputElement>('#distance')
+    if (world) range.value = String(world.controls.range * 100)
+    range.oninput = () => {
+      if (world) world.controls.range = +range.value / 100
+    }
     $<HTMLSelectElement>('#quality').value = quality
     $('#quality').onchange = (e) => {
       quality = (e.target as HTMLSelectElement).value
@@ -98,7 +111,8 @@ function chime() {
 function trip(id: string) {
   close()
   if (!isHome || failed) {
-    if (id === 'explore') location.href = '/recruiter'
+    if (id === 'home') location.href = '/'
+    else if (id === 'explore') location.href = '/recruiter'
     else visit(id)
     return
   }
@@ -106,6 +120,7 @@ function trip(id: string) {
     pending = id
     return
   }
+  if (id === 'home' && !world.mode) return
   if (id === 'explore') {
     world.explore(true)
     $('[data-action=exit]').focus({ preventScroll: true })
@@ -121,12 +136,20 @@ document.addEventListener('click', async (e) => {
     visit(page)
     return
   }
+  if (el.dataset.fast) {
+    const id = el.dataset.fast
+    close()
+    if (world) world.trip(id, true)
+    else if (id !== 'home') visit(id)
+    return
+  }
   if (go) {
     trip(go)
     return
   }
   if (el.id === 'near') {
-    if (el.dataset.open) visit(el.dataset.open)
+    if (el.dataset.open === 'home') world?.explore(false)
+    else if (el.dataset.open) visit(el.dataset.open)
     else world?.drive.stop()
     return
   }
@@ -138,8 +161,23 @@ document.addEventListener('click', async (e) => {
       world?.explore(false)
       break
     case 'reset':
-      world?.drive.reset()
+      world?.reset()
       break
+    case 'resetCamera':
+      world?.controls.reset()
+      close()
+      break
+    case 'restore':
+      world?.resetWorld()
+      close()
+      break
+    case 'camera':
+      world?.controls.next()
+      break
+    case 'light':
+      world?.toggleLights()
+      break
+    case 'guide':
     case 'settings':
     case 'menu':
     case 'terminal':
@@ -153,6 +191,7 @@ document.addEventListener('click', async (e) => {
       if (!audio) audio = new AudioContext()
       else if (audio.state === 'running') await audio.suspend()
       else await audio.resume()
+      world?.audio.attach(audio)
       el.innerHTML = icon(audio.state === 'running' ? 'sound' : 'mute')
       el.title = el.ariaLabel = audio.state === 'running' ? 'Mute sound' : 'Enable sound'
       chime()
@@ -190,21 +229,51 @@ if (isHome) {
     $('[data-action=expand]').innerHTML = icon(document.fullscreenElement ? 'shrink' : 'expand')
   })
   window.addEventListener('keydown', (e) => {
+    if (panel.open && panel.classList.contains('mapview') && e.key.toLowerCase() === 'm' && !e.repeat) {
+      close()
+      return
+    }
     if (!world || panel.open || e.metaKey || e.ctrlKey || e.altKey) return
     const k = e.key.toLowerCase()
+    if (e.repeat && ['m', 'c', 'n', 'e', 'l', 'f', 'r'].includes(k)) return
+    if (k === 'm') {
+      visit('map')
+      return
+    }
+    if (k === 'c') {
+      if (!world.mode) world.explore(true)
+      world.controls.next()
+      return
+    }
+    if (k === 'e' && world.mode && !$('#near').hidden) {
+      $('#near').click()
+      return
+    }
+    if (k === 'l') {
+      world.toggleLights()
+      return
+    }
+    if (k === 'n') {
+      $('[data-action=sun]').click()
+      return
+    }
+    if (k === 'f' && document.fullscreenEnabled) {
+      $('[data-action=expand]').click()
+      return
+    }
     if (k === 'escape') {
       world.explore(false)
       return
     }
     if (k === 'r') {
-      world.drive.reset()
+      world.reset()
       return
     }
     if (k === 'enter' && world.mode && !$('#near').hidden && document.activeElement === document.body) {
       $('#near').click()
       return
     }
-    if (['a', 's', 'w', 'd', 'arrowup', 'arrowright', 'arrowdown', 'arrowleft'].includes(k)) {
+    if ([' ', 'a', 's', 'w', 'd', 'arrowup', 'arrowright', 'arrowdown', 'arrowleft'].includes(k)) {
       e.preventDefault()
       ;(document.activeElement as HTMLElement)?.blur()
       world.explore(true)
@@ -213,6 +282,14 @@ if (isHome) {
   })
   window.addEventListener('keyup', (e) => world?.drive.keys.delete(e.key.toLowerCase()))
   window.addEventListener('blur', () => world?.drive.stop())
+  for (const el of document.querySelectorAll<HTMLElement>('[data-key]')) {
+    el.onpointerdown = (e) => {
+      e.preventDefault()
+      el.setPointerCapture(e.pointerId)
+      world?.drive.keys.add(el.dataset.key!)
+    }
+    el.onlostpointercapture = () => world?.drive.keys.delete(el.dataset.key!)
+  }
   const stick = $('#stick')
   const update = (e: PointerEvent) => {
     if (!world || !stick.hasPointerCapture(e.pointerId)) return
@@ -237,6 +314,7 @@ if (isHome) {
       $<HTMLProgressElement>('progress').value = 2
       world = createWorld(stage, visit, fallback)
       $<HTMLProgressElement>('progress').value = 3
+      if (audio) world.audio.attach(audio)
       world.lighting(time)
       world.active = !panel.open
       if (pending) trip(pending)
