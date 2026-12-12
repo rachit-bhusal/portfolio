@@ -23,7 +23,7 @@ export function createWorld(stage:HTMLElement,visit:(id:string)=>void,fallback:(
  const pins=[...stage.querySelectorAll<HTMLElement>('.pin')]
  const dot=document.querySelector<HTMLElement>('#dot')!,near=document.querySelector<HTMLButtonElement>('#near')!
  const reduce=matchMedia('(prefers-reduced-motion: reduce)')
- let mode=false,theme=0,active=true,last=0,t=0,w=0,h=0,zoom=0,cx=0,cz=0,dark=0,sunset=0,dx=0,dy=0,frame=0,quality='Auto',frames=0,ms=0,dirty=true,raf=0
+ let mode=false,theme=0,active=true,last=0,t=0,w=0,h=0,zoom=0,cx=0,cz=0,dark=0,sunset=0,dx=0,dy=0,frame=0,quality='Auto',frames=0,ms=0,dirty=true,raf=0,scheduled=0
  const weak=navigator.hardwareConcurrency<=4||matchMedia('(max-width:740px)').matches
  function configure(q:string){
  quality=q
@@ -45,8 +45,8 @@ export function createWorld(stage:HTMLElement,visit:(id:string)=>void,fallback:(
  pins.forEach((el,i)=>{
  const p=places[i]
  vec.set(p.x,p.h,p.z).project(camera)
- const hidden=(!mode&&i>=4)||vec.x<-.93||vec.x>.93||vec.y>.82||vec.y<-.88
- el.hidden=hidden
+ const hidden=(mode&&vec.y>.68)||(!mode&&i>=4)||vec.x<-.93||vec.x>.93||vec.y>.82||vec.y<-.88
+ if(el.hidden!==hidden)el.hidden=hidden
  if(!hidden){el.style.left=(vec.x*.5+.5)*100+'%';el.style.top=(.5-vec.y*.5)*100+'%'}
  })
  }
@@ -55,7 +55,8 @@ export function createWorld(stage:HTMLElement,visit:(id:string)=>void,fallback:(
  if(!active||document.hidden||!w||!h)return
  if(reduce.matches&&!dirty&&!mode)return
  const dt=Math.max(.001,Math.min(.055,(now-last)/1000||.016))
- if(last&&now-last<15&&!dirty)return
+ if(now<scheduled&&!dirty)return
+ scheduled=dirty?now+15:Math.max(scheduled+1000/60,now+5)
  if(quality==='Auto'&&!dirty&&last&&frames<90){
  ms+=Math.min(180,now-last)
  if(++frames===90&&ms/frames>30){configure('Low');quality='Auto';renderer.setPixelRatio(Math.min(1,devicePixelRatio*.8))}
@@ -69,7 +70,7 @@ export function createWorld(stage:HTMLElement,visit:(id:string)=>void,fallback:(
  dark=damp(dark,theme===2?1:0,4,dt);sunset=damp(sunset,theme===1?1:0,4,dt)
  sky.color.copy(day).lerp(warm,sunset).lerp(night,dark)
  sky.groundColor.copy(warm).lerp(night,dark)
- sky.intensity=1.93-dark*.8
+ sky.intensity=1.93-dark*.56
  sun.intensity=2.18-1.55*dark-.25*sunset
  sun.color.copy(day).lerp(warm,sunset).lerp(night,dark)
  const intro=reduce.matches?0:Math.exp(-3.6*t)
@@ -78,7 +79,7 @@ export function createWorld(stage:HTMLElement,visit:(id:string)=>void,fallback:(
  const x=pos.x*zoom,z=pos.z*zoom
  cx=damp(cx,x,7,dt);cz=damp(cz,z,7,dt)
  const y=1.69-.91*zoom
- camera.position.set(cx+dx*(1-zoom)+intro*4,y+18+zoom*5+dy,cz+31);camera.lookAt(cx,y,cz);camera.updateMatrixWorld()
+ camera.position.set(cx+dx*(1-zoom)+intro*4,y+18+zoom*(10+Math.min(25,Math.max(0,-pos.z*7)))+dy,cz+31);camera.lookAt(cx,y,cz);camera.updateMatrixWorld()
  const speed=Math.hypot(vel.x,vel.z)
  car.group.position.set(pos.x,.098+bridgeHeight(pos.x,pos.z),pos.z)
  car.group.rotation.y=drive.angle;car.group.scale.setScalar(1.14-.18*zoom)
@@ -92,11 +93,11 @@ export function createWorld(stage:HTMLElement,visit:(id:string)=>void,fallback:(
  const p=places.find(p=>distance(pos,road(p.t))<1.32)
  near.hidden=!p&&!drive.target
  near.dataset.open=drive.target?'':p?.id??''
- near.textContent=drive.target?'Traveling to '+places.find(q=>q.id===drive.target)?.name+' · Cancel':p?'Visit '+p.name+' ↵':''
+ const label=drive.target?'Traveling to '+places.find(q=>q.id===drive.target)?.name+' · Cancel':p?'Visit '+p.name+' ↵':'';if(near.textContent!==label)near.textContent=label
  }
- if(mode&&frame%3===0)renderer.shadowMap.needsUpdate=true
+ if(mode&&speed>.01&&frame%3===0)renderer.shadowMap.needsUpdate=true
  project();renderer.render(scene,camera)
- stage.classList.add('ready')
+ if(!stage.classList.contains('ready'))stage.classList.add('ready')
  }
  function move(e:PointerEvent){
  if(reduce.matches||mode)return
@@ -112,12 +113,13 @@ export function createWorld(stage:HTMLElement,visit:(id:string)=>void,fallback:(
  if(p)trip(p.id)
  }
  function trip(id:string){if(reduce.matches||id==='namaste')visit(id);else{explore(true);drive.go(id);if(!drive.target)visit(id)}}
- function explore(on:boolean){mode=on;dirty=true;document.body.classList.toggle('driving',on);if(!on)drive.reset()}
+ function explore(on:boolean){mode=on;dirty=true;document.body.classList.toggle('driving',on);if(!on){drive.reset();renderer.shadowMap.needsUpdate=true}}
  canvas.addEventListener('click',click)
  canvas.addEventListener('webglcontextlost',fallback,{once:true})
  window.addEventListener('pointermove',move)
  raf=requestAnimationFrame(render)
  return {drive,explore,trip,configure,get mode(){return mode},set active(on:boolean){active=on;dirty=true;last=0;if(!on)drive.stop()},lighting(n:number){theme=n;dirty=true},
  dispose(){cancelAnimationFrame(raf);observer.disconnect();window.removeEventListener('pointermove',move);canvas.removeEventListener('click',click);canvas.removeEventListener('webglcontextlost',fallback)
- scene.traverse(m=>{if(m instanceof T.Mesh){m.geometry.dispose();m.material.dispose()}});sun.shadow.dispose();renderer.dispose()}}
+ scene.traverse(m=>{if(m instanceof T.Mesh||m instanceof T.Points){m.geometry.dispose();m.material.dispose()}});sun.shadow.dispose();renderer.dispose()}}
 }
+

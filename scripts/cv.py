@@ -16,7 +16,7 @@ work="""#Experience
 *Helped evaluate seven categories on 700 test images. The model achieved 81.3% top-1 accuracy and 95.1% top-3 accuracy.
 +Graduate Research Assistant
 =Arkansas Tech University | Sep 2025 - Jan 2026
-*Reviewed grant materials, organized proposals and tracked compliance for the Office of Sponsored Research and Programs.
+*Reviewed grant materials, organized proposals and tracked compliance for the Office of Research and Sponsored Programs.
 +Frontend Developer at Omnicom Media Group
 =Resolution Digital, Nepal | Feb 2024 - Sep 2025
 *Integrated third-party APIs into client websites and led conversion experiments in VWO for Torrens University.
@@ -155,6 +155,7 @@ def build(name,pages,base):
  subprocess.run(['tectonic',str(f)],check=True)
 build('Rachit-Bhusal-Resume',[(intro+'\n'+work,side+'\n'+res+'\n'+tech)],10.25)
 build('Rachit-Bhusal-Academic-CV',[(intro+'\n'+work.replace('#Experience','#Professional Experience'),side+'\n'+academic+'\n'+tech),(page2,right2)],10.25)
+
 
 
 

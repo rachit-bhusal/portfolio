@@ -71,8 +71,8 @@ export function rover(){
  b.box(0,.48,0,.93,.32,1.49,orange)
  b.box(0,.71,-.09,.84,.42,.9,'#184263')
  b.box(0,.95,-.09,.94,.12,.99,white)
- for(let k of [-1,1]){
- for(let z of [-.47,.31])b.box(k*.412,.73,z,.063,.44,.07,orange)
+ for(const k of [-1,1]){
+ for(const z of [-.47,.31])b.box(k*.412,.73,z,.063,.44,.07,orange)
  b.box(k*.304,.5,.76,.193,.145,.054,'#ffffc1')
  b.box(k*.304,.5,-.76,.2,.145,.054,red)
  b.box(0,.275,k*.766,1.01,.1,.09,slate)
@@ -82,7 +82,7 @@ export function rover(){
  b.ball(-.39,1.44,-.55,.07,.07,.07,gold)
  const body=b.mesh(),group=new T.Group(),wheels=[]
  group.add(body)
- for(let k of [-1,1])for(let z of [-.46,.46]){
+ for(const k of [-1,1])for(const z of [-.46,.46]){
  const w=new Batch()
  w.tube(0,0,0,.274,.23,rubber,.274,14,0,pi/2)
  w.tube(k*.121,0,0,.157,.03,white,.157,10,0,pi/2)

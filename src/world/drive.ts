@@ -1,10 +1,10 @@
 import {road,spawn,river,distance,places,type Point} from './places'
 export function driving(trees:number[][]){
-const blocks=[[-5.35,-.3,1.12],[1.45,-1.65,1.38],[4.5,1.05,1.28],[-.38,1.5,.84],[1.51,2.21,.55],[-.24,5.92,.63],[-8.33,-.66,.67],[7.97,-2.39,.68],[-6.28,3.69,.5],[5.2,-2.52,.42],...trees]
+const blocks=[[-5.35,-.3,1.19],[1.45,-1.65,1.38],[4.5,1.05,1.28],[-.38,1.5,.84],[1.51,2.21,.55],[-.24,5.92,.63],[-8.33,-.66,.67],[7.97,-2.39,.68],[-6.28,3.69,.5],[5.2,-4.1,.42],[3.42,2.23,.53],...trees]
 const clear=(x:number,z:number)=>{
- const r=Math.hypot(x/6.92,z/4.58)
+ const r=Math.hypot(x/6.92,z/(z<0?3.84:4.58))
  if(Math.abs(r-1)<.085)return true
- if(Math.hypot(x/9.31,z/6.76)>1||z< -3.7&&r>1||z> -2.53&&Math.abs(x-river(z))<1.37)return false
+ if(Math.hypot(x/9.31,z/6.76)>1||z< -2.6&&r>1.05||z> -2.53&&Math.abs(x-river(z))<1.37)return false
  return blocks.every(([a,b,s])=>(x-a)**2+(z-b)**2>(s+.41)**2)
 }
 const pos=road(spawn),vel={x:0,z:0},pad={x:0,z:0}

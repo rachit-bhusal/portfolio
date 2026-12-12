@@ -34,7 +34,7 @@ if(z>0||Math.abs(x)>8){
 function peak(x:number,z:number,r:number,h:number){
  const ridges=Array.from({length:15},(_,i)=>{
  const a=i*pi*2/15,s=.73+rand()*.43,c=.39+rand()*.31
- return [0,.34,c, .84,1].map((l,k)=>[x+Math.cos(a)*r*s*(1-l)*(k===2?.82:1)+.39*l,l*h-.08,z+Math.sin(a)*r*s*.81*(1-l)])
+ return [0,.34,c, .84,1].map((l,k)=>[x+Math.cos(a)*r*s*(1-l)*(k===2?.82:1)+.39*l,l*h-.08,z+Math.sin(a)*r*s*.46*(1-l)])
  })
  ridges.forEach((row,i)=>{
  const next=ridges[(i+1)%15]
@@ -45,7 +45,7 @@ function peak(x:number,z:number,r:number,h:number){
  }
  })
 }
-peak(-6.22,-4.21,2.96,4.55);peak(-1,-5.52,2.95,4.88);peak(-3.88,-5.08,3.7,6.85);peak(-2.35,-3.8,2.04,3.82)
+peak(-6.22,-4.94,2.96,4.2);peak(-1,-6.19,2.95,4.65);peak(-3.88,-5.86,3.7,6.63);peak(-2.35,-5.17,2.04,3.62)
 for(let i=0;i<120;i++){
  const t=i*pi/60
  const point=(k:number,s:number)=>{
@@ -58,7 +58,7 @@ for(let i=0;i<24;i++){
  const z=-2.3+i*.395
  for(const [s,c,y] of [[1.08,'#f2d28f',.012],[.94,'#32bbce',.021],[.67,'#1caec7',.026]] as const)
  b.quad([river(z)-s,y,z],[river(z)-s,y,z+.395].map((n,i)=>i===0?n+river(z+.395)-river(z):n),[river(z+.395)+s,y,z+.395],[river(z)+s,y,z],c)
- if(i%2===0)for(let k of [-1,1])b.ball(river(z)+k*.97,.05,z,.14+rand()*.17,.14,.23,'#b4afa0')
+ if(i%2===0)for(const k of [-1,1])b.ball(river(z)+k*.97,.05,z,.14+rand()*.17,.14,.23,'#b4afa0')
  water.box(river(z)+rand()-.5,.068,z,.1+rand()*.33,.02,.045,'#aff8ec')
 }
 const fall=river(7.18)
@@ -93,9 +93,9 @@ for(let i=0;i<8;i++){
  }
 }
 // trophy
-b.tube(5.2,.23,-2.52,.49,.46,slate);b.tube(5.2,.64,-2.52,.21,.46,gold,.122)
-b.tube(5.2,1.09,-2.52,.18,.65,'#ff9d00',.514)
-for(const k of [-1,1])b.add(new T.TorusGeometry(.245,.048,6,15),5.2+.385*k,1.137,-2.52,1,1.1,1,gold)
+b.tube(5.2,.23,-4.1,.49,.46,slate);b.tube(5.2,.64,-4.1,.21,.46,gold,.122)
+b.tube(5.2,1.09,-4.1,.18,.65,'#ff9d00',.514)
+for(const k of [-1,1])b.add(new T.TorusGeometry(.245,.048,6,15),5.2+.385*k,1.137,-4.1,1,1.1,1,gold)
 b.box(7.97,.68,-2.39,1.17,1.36,1.05,slate)
 for(let i=0;i<5;i++)lit.box(7.98,.29+i*.213,-1.85,.83,.058,.04,cyan)
 b.tube(-6.28,.68,3.69,.24,1.36,white,.16)
@@ -120,7 +120,7 @@ for(const y of [3.54,3.06]){
 }
 for(let i=0;i<530;i++){
  const x=rand()*20-10,z=rand()*14.8-7.4,r=Math.hypot(x/10,z/7.36)
- if(r>.973||Math.abs(Math.hypot(x/6.92,z/4.58)-1)<.225||Math.abs(x-river(z))<1.22||places.some(p=>distance(p,{x,z})<1.56)||Math.hypot(x-.04,z-5.94)<1||Math.hypot(x-1.5,z-2.2)<.85)continue
+ if(r>.973||Math.abs(Math.hypot(x/6.92,z/(z<0?3.84:4.58))-1)<.225||Math.abs(x-river(z))<1.22||places.some(p=>distance(p,{x,z})<1.56)||Math.hypot(x-.04,z-5.94)<1||Math.hypot(x-1.5,z-2.2)<.85)continue
  if(i<260&&(r>.72||z< -2.2)&&!obstacles.some(([u,v])=>Math.hypot(u-x,v-z)<.48)){
  pine(x,z,.63+rand()*(z>3?.93:1.63))
  }else{
@@ -129,6 +129,17 @@ for(let i=0;i<530;i++){
  }
 }
 for(const [x,z,h] of [[-8.9,1.6,2.1],[-9.34,.5,1.42],[-7.7,2.24,1.43],[-4.48,2.41,1.55],[8.7,.66,2.4],[8.27,1.27,1.72],[3.34,2.77,1.1],[-1.57,3.12,1.18]])pine(x,z,h)
+// Lights and the lab workstation face the road.
+for(const [x,y,z] of [[-.38,1.52,1.5],[-8.32,1.26,-.65],[1.52,1.12,2.2],[-.24,1.12,5.92]]){
+ for(const k of [-1,1])lit.box(x+k*y*.32,y*.4,z+y*.431,.17*y,.23*y,.018,'#ffc372')
+}
+b.box(3.42,.56,2.23,1.16,.11,.44,slate)
+for(const k of [-1,1]){
+ b.box(3.42+k*.4,.28,2.23,.065,.56,.31,white)
+ b.box(3.42+k*.25,.84,2.23,.47,.41,.08,slate)
+ lit.box(3.42+k*.25,.84,2.28,.414,.35,.02,'#1176a3')
+ for(let j=0;j<3;j++)lit.box(3.37+k*.25,.95-j*.082,2.3,.16+rand()*.15,.029,.01,j===1?gold:cyan)
+}
 const contact=new Batch()
 for(const [x,z,w,d] of dots){
  for(let j=1;j<=4;j++)contact.tube(x,.03+j*.001,z,(w+d)*j/8,.001,'#253216',(w+d)*j/8,9)
@@ -138,10 +149,16 @@ const ao=contact.mesh(new T.MeshBasicMaterial({vertexColors:true,transparent:tru
 ao.castShadow=false
 const town=b.mesh(),pines=trees.mesh(),stream=water.mesh(),cloth=flags.mesh(),lightMat=new T.MeshBasicMaterial({vertexColors:true}),light=lit.mesh(lightMat)
 const air=balloon();air.position.set(8.46,5.46,-3.48)
+const motes=new T.BufferGeometry()
+const dust=new Float32Array(180*3)
+for(let i=0;i<dust.length;i+=3){dust[i]=(rand()-.5)*20;dust[i+1]=.3+rand()*7;dust[i+2]=(rand()-.5)*12}
+motes.setAttribute('position',new T.BufferAttribute(dust,3))
+const fireflies=new T.Points(motes,new T.PointsMaterial({color:0xffeabc,size:.057,transparent:true,depthWrite:false}))
+scene.add(fireflies)
 const clouds=Array.from({length:6},(_,i)=>{
  const c=new Batch()
  for(let j=0;j<6;j++)c.ball((j-2.5)*.57,rand()*.37,rand()*.5,.79,.42+rand()*.45,.77,'#fffcf5')
- const m=c.mesh();m.castShadow=false;m.position.set(...([[-9,3.35,-6.3],[1.44,5.36,-7.6],[10.13,-.23,-5.81],[-10.27,-1.06,2.01],[6.1,-2.04,6.3],[-7,-3,6]][i] as [number,number,number]))
+ const m=c.mesh();m.castShadow=false;m.position.set(...([[-9,3.35,-6.3],[1.44,5.36,-7.6],[9.44,-.23,-5.81],[-10.27,-1.06,2.01],[6.1,-2.04,6.3],[-7,-3,6]][i] as [number,number,number]))
  m.scale.setScalar([.81,.55,.75,.61,.63,.44][i]);return m
 })
 scene.add(town,pines,stream,cloth,light,ao,air,...clouds)
@@ -150,7 +167,12 @@ return {obstacles,pines,clouds,animate(t:number,dark:number){
  air.position.y=5.35+.23*Math.sin(t*.65);air.rotation.z=.05*Math.sin(t)
  
  stream.position.y=Math.sin(t*3)*.021;stream.position.z=Math.cos(t*2)*.057
- lightMat.color.setScalar(.9+dark*1.6)
+ lightMat.color.setScalar(.83+dark*1.6)
+ fireflies.material.opacity=dark*(.72+.25*Math.sin(t*1.7))
+ fireflies.visible=dark>.02
+ fireflies.rotation.y=t*.05
+ fireflies.position.y=.32*Math.sin(t*.7)
+ pines.rotation.z=.00135*Math.sin(t*1.45)
  for(let i=0;i<attr.count;i++)attr.setZ(i,base[i*3+2]+.07*Math.sin(base[i*3]*5+t*4+base[i*3+1]*2))
  attr.needsUpdate=true
 }}
