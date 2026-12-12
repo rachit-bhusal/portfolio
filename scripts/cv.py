@@ -58,7 +58,7 @@ res="""#Research Experience
 +AquaScan | IEEE UEMCON 2026
 First author. Published and presented in New York.
 +Computer vision
-Co-authored a study on shrimp counting and investigated bias in length estimates. Developing PixelForensics for localizing image edits.
+Co-authored an IEEE UEMCON 2026 paper on shrimp counting and investigated bias in length estimates. Developing PixelForensics for localizing image edits.
 +Wearable signal compression
 Implemented software to compare spiking and convolutional codecs."""
 intro="""!Rachit Bhusal
@@ -73,6 +73,8 @@ def record(n,authors,desc):
  p=papers[n]
  return '+'+p['title'].replace('–','-')+'\n='+authors+'\n'+desc
 doi=papers[0]['doi']
+doi2=papers[1]["doi"]
+links[doi2]="https://doi.org/"+doi2
 links[doi]='https://doi.org/'+doi
 page2="""!Rachit Bhusal
 :Research and presentations
@@ -82,12 +84,14 @@ page2="""!Rachit Bhusal
 +AquaScan | IEEE UEMCON 2026
 =New York, United States
 Presented the mobile workflow for preliminary fish disease assessment and received the Best Presenter Award.
-#Research Manuscripts
-"""+record(1,'K. M. Chirumamilla, R. Ghosh, A. S. Siddique, R. Bhusal, N. K. Sankurabhukta, Y. Ramena and A. Sharma.','Co-authored a study using SAM 3 to isolate water and YOLO11x to segment shrimp. Across 154 test images, water isolation reduced mean absolute counting error from 13.0 to 3.8 shrimp per image. The model achieved 98.3% precision, 89.8% recall and 93.9% F1.')
+"""+record(1,'K. M. Chirumamilla, R. Ghosh, A. S. Siddique, R. Bhusal, N. K. Sankurabhukta, Y. Ramena and A. Sharma. IEEE UEMCON, 2026.','Co-authored a study using SAM 3 to isolate water and YOLO11x to segment shrimp. Across 154 test images, water isolation reduced mean absolute counting error from 13.0 to 3.8 shrimp per image. The model achieved 98.3% precision, 89.8% recall and 93.9% F1.')+'\n@'+doi2
 right2="""#Research Manuscripts
 """+record(2,'A. Sharma, S. Bhandari, R. Bhusal, B. Asiroglu, L. Hong and T. Ensari. Biomimetics manuscript.','Implemented the software and contributed to methodology, validation and analysis. Compared bitstreams on WISDM accelerometer data. At matched signal quality the spiking codec used 53.5% more bits than the CNN.')+'\n'+record(3,'R. Bhusal. Research manuscript, 2026.','Simulated 10,000 ellipses per condition to assess resizing bias. Recovering the two coordinates separately gave a median absolute error of 3.2% for ellipse fitting on 4:3 images.')+"""
 #Research in Progress
 """+record(4,'R. Bhusal. Proposed framework.','Designed a mask-agreement rule for selecting hard, soft or no gating. A provenance audit identified only one session, so independent-session validation remains open.')+'\n+'+papers[5]['title']+'\nInvestigating noise, compression, frequency, edge and illumination consistency to localize edits and visualize the evidence in a heatmap.'
+prefix,present=page2.split('#Presentations')
+pres,pub2=present.split('+'+papers[1]['title'])
+page2=prefix+'+'+papers[1]['title']+pub2+'\n#Presentations'+pres.rstrip()
 def esc(s):
  return s.replace('&',r'\&').replace('%',r'\%').replace('|',r'\textbar{}')
 def build(name,pages,base):
@@ -151,6 +155,7 @@ def build(name,pages,base):
  subprocess.run(['tectonic',str(f)],check=True)
 build('Rachit-Bhusal-Resume',[(intro+'\n'+work,side+'\n'+res+'\n'+tech)],10.25)
 build('Rachit-Bhusal-Academic-CV',[(intro+'\n'+work.replace('#Experience','#Professional Experience'),side+'\n'+academic+'\n'+tech),(page2,right2)],10.25)
+
 
 
 
