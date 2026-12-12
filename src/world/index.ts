@@ -222,7 +222,8 @@ export function createWorld(stage: HTMLElement, visit: (id: string) => void, fal
       m.position.x = clouds[i] + 0.43 * Math.sin(t * 0.22 + i)
       m.visible = zoom < 0.7
     })
-    if ((mode && frame % 2 === 0) || (!mode && frame % 18 === 0)) renderer.shadowMap.needsUpdate = true
+    if ((mode && (frame % 2 === 0 || drive.speed !== 0)) || (!mode && frame % 18 === 0))
+      renderer.shadowMap.needsUpdate = true
     project()
     renderer.render(scene, camera)
     if (arrived) {

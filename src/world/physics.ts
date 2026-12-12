@@ -209,6 +209,7 @@ export function physics(scene: T.Scene, driver: Driver) {
     b.previousQuaternion.copy(b.quaternion)
     b.velocity.setZero()
     b.angularVelocity.setZero()
+    b.aabbNeedsUpdate = true
     b.wakeUp()
     o.lost = 0
   }
@@ -229,7 +230,13 @@ export function physics(scene: T.Scene, driver: Driver) {
       )
         body.wakeUp()
     impact = 0
-    world.step(dt)
+    // Bound travel per substep to less than the radius of the narrowest rolling object.
+    let relative = car.velocity.length()
+    for (const { body } of props)
+      if (body.sleepState !== C.Body.SLEEPING)
+        relative = Math.max(relative, body.velocity.distanceTo(car.velocity))
+    const subdivisions = Math.min(6, Math.max(1, Math.ceil((relative * dt) / 0.1)))
+    for (let i = 0; i < subdivisions; i++) world.step(dt / subdivisions)
     for (const o of props) {
       const p = o.body.position
       if (

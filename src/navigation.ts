@@ -254,6 +254,7 @@ export function dashboard(stage: HTMLElement) {
     path.setAttribute('points', d.target ? [d.pos, ...d.path].map(coords).join(' ') : '')
     for (const el of nav) el.classList.toggle('current', el.dataset.go === (d.target || p.id))
     near.hidden = (!open || p.id === 'home') && !d.target
+    near.title = d.target ? 'Cancel automatic driving' : 'Open ' + p.name
     near.dataset.open = d.target ? '' : p.id
     put(
       near,

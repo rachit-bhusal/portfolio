@@ -16,7 +16,8 @@ export function district(side: number) {
     rand = randomizer(west ? 7821 : 6398)
   const obstacles: number[][] = []
   const chunk = new T.Group(),
-    cutaway = new Batch()
+    cutaway = new Batch(),
+    crossbars = new Batch()
   const rim = (i: number, k = 1, y = 0) => [
     center + 7.6 * k * Math.sin((i * tau) / 64),
     y,
@@ -94,7 +95,7 @@ export function district(side: number) {
     b.box(side * 9.79, 0.165, s * 0.91, 5.41, 0.27, 0.065, west ? red : white)
     for (const x of [8.79, 10.88]) {
       b.box(side * x, 1.05, s * 0.984, 0.21, 2.6, 0.25, west ? red : '#be946e')
-      b.box(side * x, 2.03, 0, 0.23, 0.24, 2.11, west ? red : '#be946e')
+      if (s === 1) crossbars.box(side * x, 2.03, 0, 0.23, 0.24, 2.11, west ? red : '#be946e')
     }
     for (let j = 0; j < 26; j++) {
       const point = (k: number) => {
@@ -202,8 +203,12 @@ export function district(side: number) {
       cutaway.box(-18 + s * 1.13, 1.97, -4.44, 0.44, 0.036, 0.15, '#ffcb81')
     }
     cutaway.box(-18, 2.11, -4.46, 3.89, 0.23, 2.42, '#847567')
-    b.beam([-22, 3.2, -3.41], [-14, 5.2, -3.41], 0.027, slate)
-    for (const s of [-1, 1]) b.tube(-18 + s * 4, 2.11 + s * 0.5, -3.41, 0.054, 4.22 + s, slate)
+    b.beam([-23.4, 5.12, -3.41], [-12.6, 7.12, -3.41], 0.027, slate)
+    for (const s of [-1, 1]) {
+      const x = -18 + s * 5.4
+      obstacles.push([x, -3.41, 0.12])
+      b.tube(x, 3.06 + s * 0.5, -3.41, 0.054, 6.12 + s, slate)
+    }
     const cabin = new Batch()
     cabin.box(0, 0, 0, 0.68, 0.55, 0.5, red)
     cabin.box(0, 0.065, 0, 0.695, 0.26, 0.521, glass)
@@ -212,7 +217,7 @@ export function district(side: number) {
     group.add(cab)
     anim.push((t) => {
       const a = Math.sin(t * 0.44)
-      cab.position.set(-18 + 3.86 * a, 3.65 + 0.965 * a, -3.41)
+      cab.position.set(-18 + 5 * a, 5.58 + 0.926 * a, -3.41)
       cab.rotation.z = 0.044 * Math.cos(t)
     })
     // Bike, lookout telescope and gym
@@ -331,6 +336,8 @@ export function district(side: number) {
       anim.push((t) => (rotor.rotation.z = t * 1.8))
     }
   }
+  const beams = crossbars.mesh()
+  group.add(beams)
   const tunnel = west ? cutaway.mesh() : undefined
   if (tunnel) group.add(tunnel)
   const lights = lit.mesh(new T.MeshBasicMaterial({ vertexColors: true }))
@@ -340,6 +347,7 @@ export function district(side: number) {
     group,
     obstacles,
     update(t: number, dark: number, near: boolean, pos: { x: number; z: number }) {
+      beams.visible = Math.abs(pos.x - side * 9.84) > 2.05 || Math.abs(pos.z) > 1.5
       if (tunnel) tunnel.visible = !(pos.z < -3 && Math.abs(pos.x + 18) < 2.96)
       chunk.visible = near
       ;(lights.material as T.MeshBasicMaterial).color.setScalar(

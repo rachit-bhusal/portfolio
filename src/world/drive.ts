@@ -140,8 +140,10 @@ export function driving(trees: number[][]) {
   function tick(dt: number) {
     impact = 0
     const turn = pressed('a', 'arrowleft') - pressed('d', 'arrowright') - pad.x
-    const throttle = pressed('w', 'arrowup') - pressed('s', 'arrowdown') - pad.z
     const hand = keys.has(' ')
+    const throttle = hand
+      ? 0
+      : Math.max(-1, Math.min(1, pressed('w', 'arrowup') - pressed('s', 'arrowdown') - pad.z))
     if (turn || throttle || hand) {
       path = []
       target = ''

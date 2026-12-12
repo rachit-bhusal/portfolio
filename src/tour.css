@@ -906,3 +906,25 @@ kbd {
     padding-inline: 2px;
   }
 }
+
+@media (min-width: 891px) and (min-height: 561px) {
+  .driving #near {
+    top: 90px;
+    bottom: auto;
+  }
+  .driving .district strong {
+    max-width: 19ch;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+}
+@media (max-width: 890px) and (orientation: portrait) {
+  .district strong {
+    max-width: 37vw;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .driving #near {
+    white-space: nowrap;
+  }
+}

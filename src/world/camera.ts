@@ -95,11 +95,11 @@ export function rig(canvas: HTMLCanvasElement, driver: Driver, reduce: MediaQuer
     yaw += damp(0, angleDiff((on ? cameraYaw : look) - yaw), on ? 6 : 5, dt)
 
     const height = ground(u, r),
-      lookAhead = wide ? 0 : Math.min(1.12, 0.22 + Math.abs(v) * 0.125)
+      lookAhead = wide ? 0 : Math.min(0.82, 0.16 + Math.abs(v) * 0.082)
     const lead = on && view === 0 ? lookAhead : 0
     x = damp(x, zoom * u - Math.sin(yaw) * lead, 18, dt)
     z = damp(z, zoom * r - Math.cos(yaw) * lead, 18, dt)
-    y = damp(y, T.MathUtils.lerp(1.69, height + 0.41, zoom), 10, dt)
+    y = damp(y, T.MathUtils.lerp(1.69, height + 0.35, zoom), 10, dt)
     const fov = top ? 18 : view === 1 ? 25 : 41 + Math.min(8, Math.abs(v) * 1.05) + (aspect < 1 ? 13 : 0)
     let dist = [4.06, 14.5, 6.55, 5.62, 43][view] * range
     if (aspect < 1) dist *= 1.2

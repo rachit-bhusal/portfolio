@@ -2,7 +2,7 @@
 
 An illustrated, drivable portfolio about software engineering in Nepal, graduate research in Arkansas and an IEEE presentation in New York.
 
-![Island and rover](docs/desktop.png)
+![Explore Mode](docs/desktop.png)
 
 ## Run locally
 
@@ -25,9 +25,25 @@ With the preview running on port 4173, run `npm test` in another terminal. The s
 
 ## Explore
 
-- Click a map pin or a landmark. The rover follows a route, and the destination opens automatically. Movement cancels the route.
-- Drive with WASD, arrow keys or the touch joystick. Use R to reset, Escape to close a panel or return home and the map to jump between destinations.
-- Cycle daylight, sunset and night. Sound starts muted. Graphics settings offer Auto, Low, Medium and High.
+The floating navigation and landmark pins start an automatic drive. Follow the turquoise arrows, or take the wheel at any time. The world map also offers immediate travel. The compact map follows the car and the large map remembers visited locations for this session.
+
+| Control | Action |
+| --- | --- |
+| W / S, Up / Down | Accelerate, brake, then reverse |
+| A / D, Left / Right | Steer |
+| Space | Handbrake |
+| E | Open a nearby stop |
+| M | Toggle the world map |
+| C | Cycle Chase, Isometric, Cinematic, Orbit and Top down |
+| Drag / scroll | Orbit and adjust camera distance |
+| N / L | Change time of day / toggle headlights |
+| F | Fullscreen when available |
+| R / Escape | Reset car / close panel or return home |
+
+On touchscreens the joystick steers and drives. Hold the plus or minus pedal for throttle or braking and P for the handbrake. Open the menu to pick a destination. Settings include camera distance, camera reset, world reset and Auto, Low, Medium and High graphics. Sound starts muted.
+
+![Driving with route guidance](docs/route.png)
+
 - Open the terminal and enter `help`. Try the greeting beside Rachit’s name.
 - Use [/recruiter](./docs/recruiter.png) for a conventional overview without the 3D bundle. The production build emits standalone HTML for all professional sections, including each paper. Reduced motion skips automatic journeys. Without WebGL, the island becomes a still image and Explore opens the HTML profile.
 
@@ -36,13 +52,15 @@ With the preview running on port 4173, run `npm test` in another terminal. The s
 | File | Contents |
 | --- | --- |
 | `src/profile.ts` | Work history, contact details, education, technology groups and research records |
-| `src/ui.ts`, `src/style.css` | Shared HTML, responsive layout, navigable panels and landing page |
+| `src/ui.ts`, `src/navigation.ts`, `src/style.css`, `src/tour.css` | Shared HTML, responsive layout, navigable panels and landing page |
 | `src/main.ts`, `src/extras.ts` | Controls, audio, routing, forms, terminal and citation actions |
 | `src/lab.ts` | Educational simulations. These do not run trained models |
-| `src/world/` | Procedural geometry, landmarks, rover, route finding, camera and lighting |
+| `src/world/` | Procedural landmarks, car model, route graph, physics, camera, lighting and sound |
 | `src/viewer.ts` | On-demand PDF.js viewer |
 | `scripts/pages.mjs` | Static HTML, page metadata, canonical URLs, structured data, sitemap and robots |
 | `public/cv/` | Completed résumé and academic CV with editable files |
+
+The landmark list in `src/world/places.ts` provides the 3D coordinates, map markers and road stops. Its three connected loops share one graph for driving and route previews. Keep the stop on a traversable lane and the pin over the landmark. Add a corresponding panel in `src/ui.ts` and a permanent collision footprint in `src/world/drive.ts` for new buildings. For movable objects see `src/world/physics.ts`.
 
 To add a study, append a record in `studies` with a unique slug. Use a DOI only for an identified publication. Supply a PDF URL only for a publicly shareable copy. For a study with a new methodology, add its illustration to `src/lab.ts`. The homepage and recruiter profile use the same records. Keep the citation formatter in `src/extras.ts` and structured data in `scripts/pages.mjs` in sync when adding a new venue or paper type.
 
@@ -67,7 +85,7 @@ The endpoint checks input, origin, length, a honeypot and a per-instance submiss
 ## Research and assets
 
 - [AquaScan, IEEE UEMCON 2026](https://doi.org/10.1109/UEMCON70256.2026.11775526) and [shrimp detection, IEEE UEMCON 2026](https://doi.org/10.1109/UEMCON70256.2026.11775546) link to their publication records. The conference papers and unpublished drafts are not redistributed.
-- The island, rover, buildings, flags, demo illustrations, logo, cursor and synthesized chimes are original to this project. The share image and fallback image are renders of the site and its scene.
-- Fonts are bundled locally. See [third-party notices](public/licenses) for Three.js, Lucide, PDF.js, Manrope and IBM Plex Mono. The respective authors retain rights to their contributions.
+- The islands, car, buildings, flags, demo illustrations, logo, cursor and synthesized chimes are original to this project. The share image and fallback image are renders of the site and its scene.
+- Fonts are bundled locally. See [third-party notices](public/licenses) for Three.js, Cannon ES, Lucide, PDF.js, Bricolage Grotesque, Geist and IBM Plex Mono. The respective authors retain rights to their contributions.
 - [Test and performance report](docs/TESTING.md) · [Phone view](docs/mobile.png) · [Driving](docs/driving.png) · [Night](docs/night.png) · [Research](docs/research.png) · [CV preview](docs/mobile-cv.png)
 

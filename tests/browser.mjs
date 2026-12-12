@@ -4,6 +4,12 @@ import { strict as assert } from 'node:assert'
 import { mkdirSync } from 'node:fs'
 import { studies } from '../src/profile.ts'
 import { places } from '../src/world/places.ts'
+import { home, flat, sections } from '../src/ui.ts'
+for (const id of ['home', 'recruiter', ...sections, ...studies.map((s) => 'research/' + s.slug)]) {
+  const html = id === 'home' ? home() : flat(id)
+  assert.equal(html.includes('Best Presenter'), id === 'cv', id)
+  if (['about', 'recruiter', 'leadership'].includes(id)) assert.match(html, /Vice President/)
+}
 const base = process.env.BASE_URL || 'http://127.0.0.1:4173'
 const browser = await chromium.launch({
   channel: process.env.CHROME_CHANNEL || 'chrome',
@@ -112,6 +118,23 @@ try {
   await p.waitForFunction(() => document.querySelector('#map polyline').getAttribute('points') === '')
   await click(a('settings'))
   await click(a('restore'))
+  if (!process.env.QUICK) {
+    for (const id of ['leadership', 'experience']) {
+      await click('.dock [data-go=' + id + ']')
+      if (id === 'experience') {
+        await p.waitForFunction(
+          () => document.querySelector('#where').textContent === 'East River Bridge',
+        )
+        await p.waitForTimeout(245)
+        await p.screenshot({ path: 'docs/route.png' })
+        console.log('Moving across districts', await sample(p))
+      }
+      await p.waitForSelector('dialog[open]:not(.mapview)', { timeout: 24000 })
+      assert.equal(new URL(p.url()).pathname, '/' + id)
+      await p.keyboard.press('Escape')
+    }
+    await click(a('reset'))
+  }
   await p.keyboard.press('m')
   await click('.stops [data-pin=research]')
   await shot('map')

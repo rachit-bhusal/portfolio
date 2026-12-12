@@ -93,11 +93,15 @@ export function berlinetta(scene: T.Scene) {
     polygonOffset: true,
     polygonOffsetFactor: -1,
   })
+  const shadows = new T.Group()
+  scene.add(shadows)
+  const patches: T.BufferAttribute[] = []
   function shadow(x: number, z: number, w: number, d: number) {
-    const m = new T.Mesh(new T.PlaneGeometry(w, d), shadowMat)
-    m.rotation.x = -pi / 2
-    m.position.set(x, 0.008, z)
-    group.add(m)
+    const geometry = new T.PlaneGeometry(w, d, x ? 2 : 6, x ? 3 : 12)
+    geometry.rotateX(-pi / 2)
+    geometry.translate(x, 0, z)
+    patches.push(geometry.getAttribute('position') as T.BufferAttribute)
+    shadows.add(new T.Mesh(geometry, shadowMat))
   }
   shadow(0, 0, 1.14, 1.96)
   const lamps = new T.MeshBasicMaterial({ color: 0xffffff }),
@@ -217,6 +221,18 @@ export function berlinetta(scene: T.Scene) {
       back = ground(x - s * 0.42, z - c * 0.42)
     const side = ground(x + c * 0.29, z - s * 0.29) - ground(x - c * 0.29, z + s * 0.29)
     group.scale.setScalar(1.47 - 0.47 * zoom)
+    // Project the contact texture onto the deck and slopes independently of suspension pitch.
+    shadows.position.set(x, 0, z)
+    shadows.rotation.y = d.angle
+    shadows.scale.set(group.scale.x, 1, group.scale.z)
+    for (const patch of patches) {
+      for (let i = 0; i < patch.count; i++) {
+        const u = patch.getX(i) * group.scale.x,
+          v = patch.getZ(i) * group.scale.z
+        patch.setY(i, ground(x + u * c + v * s, z - u * s + v * c) + 0.014)
+      }
+      patch.needsUpdate = true
+    }
     group.position.set(x, Math.max((front + back) / 2, ground(x, z) - 0.02) + 0.002, z)
     group.rotation.set(-Math.atan2(front - back, 0.84), d.angle, Math.atan2(side, 0.58), 'YXZ')
     body.rotation.z = T.MathUtils.damp(body.rotation.z, d.steering * d.speed * 0.019, 10, dt)
