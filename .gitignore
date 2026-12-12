@@ -1,0 +1,11 @@
+node_modules/
+dist/
+tmp/
+.tools/
+.env*
+!.env.example
+*.log
+*.zip
+!public/cv/*.zip
+.vercel/
+
