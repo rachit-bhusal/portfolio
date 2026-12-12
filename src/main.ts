@@ -1,114 +1,248 @@
-import {home,flat,content,btn,icon,name,sections} from './ui'
-import {studies} from './profile'
-import {setup} from './extras'
-const $=<T extends HTMLElement=HTMLElement>(q:string)=>document.querySelector<T>(q)!
-const app=$('#app'),panel=$<HTMLDialogElement>('#panel')
-const path=location.pathname.replace(/^\/|\/$/g,'')
-const isHome=path===''
-let world:ReturnType<typeof import('./world').createWorld>|undefined
-let time=0,audio:AudioContext|undefined,quality='Auto',failed=false,pending=''
-const title=document.title
-if(!isHome&&path!=='recruiter'&&!sections.includes(path)&&!studies.some(s=>'research/'+s.slug===path))document.title='404 | Rachit Bhusal'
-if(isHome&&!app.children.length)app.innerHTML=home()
-else if(!app.children.length||(!isHome&&app.querySelector(".home")))app.innerHTML=flat([...sections,'recruiter',...studies.map(s=>'research/'+s.slug)].includes(path)?path:'404')
-const stage=$('#stage')
-function fallback(){
- failed=true;world?.dispose();world=undefined;document.body.classList.remove('driving')
- stage.innerHTML='<img class="still" src="/island.webp" alt="Rachit’s Himalayan island">'
- $('.hint').textContent='Explore the text edition'
- $('[data-action=explore]').innerHTML=icon('compass')+'Explore Portfolio'
- $('[data-action=sun]').hidden=true;$('[data-action=settings]').hidden=true
+import { home, flat, content, btn, icon, name, sections } from './ui'
+import { studies } from './profile'
+import { setup } from './extras'
+const $ = <T extends HTMLElement = HTMLElement>(q: string) => document.querySelector<T>(q)!
+const app = $('#app'),
+  panel = $<HTMLDialogElement>('#panel')
+const path = location.pathname.replace(/^\/|\/$/g, '')
+const isHome = path === ''
+let world: ReturnType<typeof import('./world').createWorld> | undefined
+let time = 0,
+  audio: AudioContext | undefined,
+  quality = 'Auto',
+  failed = false,
+  pending = ''
+const title = document.title
+if (
+  !isHome &&
+  path !== 'recruiter' &&
+  !sections.includes(path) &&
+  !studies.some((s) => 'research/' + s.slug === path)
+)
+  document.title = '404 | Rachit Bhusal'
+if (isHome && !app.children.length) app.innerHTML = home()
+else if (!app.children.length || (!isHome && app.querySelector('.home')))
+  app.innerHTML = flat(
+    [...sections, 'recruiter', ...studies.map((s) => 'research/' + s.slug)].includes(path)
+      ? path
+      : '404',
+  )
+const stage = $('#stage')
+function fallback() {
+  failed = true
+  world?.dispose()
+  world = undefined
+  document.body.classList.remove('driving')
+  stage.innerHTML = '<img class="still" src="/island.webp" alt="Rachit’s Himalayan island">'
+  $('.hint').textContent = 'Explore the text edition'
+  $('[data-action=explore]').innerHTML = icon('compass') + 'Explore Portfolio'
+  $('[data-action=sun]').hidden = true
+  $('[data-action=settings]').hidden = true
 }
-function visit(id:string){
- panel.innerHTML=`<div class="paneltop"><h2 id="panelTitle">${id.startsWith('research/')?'Research':id==='map'?'Destinations':name(id)}</h2>${btn('close','Close')}</div><div class="inside">${content(id)}</div>`
- panel.classList.toggle('wide',id==='cv')
- if(!panel.open)panel.showModal()
- panel.scrollTop=0
- if(world)world.active=false
- if(id==='settings'){$<HTMLSelectElement>('#quality').value=quality;$('#quality').onchange=e=>{quality=(e.target as HTMLSelectElement).value;world?.configure(quality)}}
- if(id==='terminal')$('#shell input').focus();else $('[data-action=close]').focus({preventScroll:true})
- if(isHome&&([...sections].includes(id)||id.startsWith('research/'))){
- history[history.state?.panel?'replaceState':'pushState']({panel:id},'','/'+id)
- document.title=name(id)+' | Rachit Bhusal'
- }
- setup(panel,id,visit)
+function visit(id: string) {
+  panel.innerHTML = `<div class="paneltop"><h2 id="panelTitle">${id.startsWith('research/') ? 'Research' : id === 'map' ? 'Destinations' : name(id)}</h2>${btn('close', 'Close')}</div><div class="inside">${content(id)}</div>`
+  panel.classList.toggle('wide', id === 'cv')
+  if (!panel.open) panel.showModal()
+  panel.scrollTop = 0
+  if (world) world.active = false
+  if (id === 'settings') {
+    $<HTMLSelectElement>('#quality').value = quality
+    $('#quality').onchange = (e) => {
+      quality = (e.target as HTMLSelectElement).value
+      world?.configure(quality)
+    }
+  }
+  if (id === 'terminal') $('#shell input').focus()
+  else $('[data-action=close]').focus({ preventScroll: true })
+  if (isHome && ([...sections].includes(id) || id.startsWith('research/'))) {
+    history[history.state?.panel ? 'replaceState' : 'pushState']({ panel: id }, '', '/' + id)
+    document.title = name(id) + ' | Rachit Bhusal'
+  }
+  setup(panel, id, visit)
 }
-function close(){
- if(panel.open)panel.close()
- if(history.state?.panel)history.replaceState(null,'','/')
- document.title=title
- if(world)world.active=true
+function close() {
+  if (panel.open) panel.close()
+  if (history.state?.panel) history.replaceState(null, '', '/')
+  document.title = title
+  if (world) world.active = true
+  panel.replaceChildren()
 }
-panel.oncancel=e=>{e.preventDefault();close()}
-panel.onclick=e=>{if(e.target===panel){const r=panel.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)close()}}
-window.onpopstate=()=>{if(history.state?.panel)visit(history.state.panel);else close()}
-function chime(){
- if(audio?.state!=='running')return
- const o=audio.createOscillator(),g=audio.createGain(),now=audio.currentTime
- o.frequency.setValueAtTime(470,now);o.frequency.exponentialRampToValueAtTime(730,now+.09)
- g.gain.setValueAtTime(.047,now);g.gain.exponentialRampToValueAtTime(.0001,now+.22)
- o.connect(g);g.connect(audio.destination);o.start();o.stop(now+.24)
+panel.oncancel = (e) => {
+  e.preventDefault()
+  close()
 }
-function trip(id:string){close();if(!isHome||failed){if(id==='explore')location.href='/recruiter';else visit(id);return}
-if(!world){pending=id;return}
-if(id==='explore'){world.explore(true);$('[data-action=exit]').focus({preventScroll:true})}else world.trip(id)}
-document.addEventListener('click',async e=>{
- const el=(e.target as Element).closest<HTMLElement>('button,a')
- if(!el||e.ctrlKey||e.metaKey||e.shiftKey)return
- chime()
- const {action,page,go}=el.dataset
- if(page&&isHome){e.preventDefault();visit(page);return}
- if(go){trip(go);return}
- if(el.id==='near'){if(el.dataset.open)visit(el.dataset.open);else world?.drive.stop();return}
- switch(action){
- case 'explore':trip('explore');break
- case 'exit':world?.explore(false);break
- case 'reset':world?.drive.reset();break
- case 'settings':case 'menu':case 'terminal':case 'map':visit(action);break
- case 'close':close();break
- case 'audio':
- if(!audio)audio=new AudioContext()
- else if(audio.state==='running')await audio.suspend();else await audio.resume()
- el.innerHTML=icon(audio.state==='running'?'sound':'mute');el.title=el.ariaLabel=audio.state==='running'?'Mute sound':'Enable sound';chime();break
- case 'sun':time=(time+1)%3;document.documentElement.dataset.time=String(time);el.innerHTML=icon(['sun','sunset','moon'][time]);world?.lighting(time);break
- case 'expand':if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen();break
- }
+panel.onclick = (e) => {
+  if (e.target === panel) {
+    const r = panel.getBoundingClientRect()
+    if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) close()
+  }
+}
+window.onpopstate = () => {
+  if (history.state?.panel) visit(history.state.panel)
+  else close()
+}
+function chime() {
+  if (audio?.state !== 'running') return
+  const o = audio.createOscillator(),
+    g = audio.createGain(),
+    now = audio.currentTime
+  o.frequency.setValueAtTime(470, now)
+  o.frequency.exponentialRampToValueAtTime(730, now + 0.09)
+  g.gain.setValueAtTime(0.047, now)
+  g.gain.exponentialRampToValueAtTime(0.0001, now + 0.22)
+  o.connect(g)
+  g.connect(audio.destination)
+  o.start()
+  o.stop(now + 0.24)
+}
+function trip(id: string) {
+  close()
+  if (!isHome || failed) {
+    if (id === 'explore') location.href = '/recruiter'
+    else visit(id)
+    return
+  }
+  if (!world) {
+    pending = id
+    return
+  }
+  if (id === 'explore') {
+    world.explore(true)
+    $('[data-action=exit]').focus({ preventScroll: true })
+  } else world.trip(id)
+}
+document.addEventListener('click', async (e) => {
+  const el = (e.target as Element).closest<HTMLElement>('button,a')
+  if (!el || e.ctrlKey || e.metaKey || e.shiftKey) return
+  chime()
+  const { action, page, go } = el.dataset
+  if (page && isHome) {
+    e.preventDefault()
+    visit(page)
+    return
+  }
+  if (go) {
+    trip(go)
+    return
+  }
+  if (el.id === 'near') {
+    if (el.dataset.open) visit(el.dataset.open)
+    else world?.drive.stop()
+    return
+  }
+  switch (action) {
+    case 'explore':
+      trip('explore')
+      break
+    case 'exit':
+      world?.explore(false)
+      break
+    case 'reset':
+      world?.drive.reset()
+      break
+    case 'settings':
+    case 'menu':
+    case 'terminal':
+    case 'map':
+      visit(action)
+      break
+    case 'close':
+      close()
+      break
+    case 'audio':
+      if (!audio) audio = new AudioContext()
+      else if (audio.state === 'running') await audio.suspend()
+      else await audio.resume()
+      el.innerHTML = icon(audio.state === 'running' ? 'sound' : 'mute')
+      el.title = el.ariaLabel = audio.state === 'running' ? 'Mute sound' : 'Enable sound'
+      chime()
+      break
+    case 'sun':
+      time = (time + 1) % 3
+      document.documentElement.dataset.time = String(time)
+      el.innerHTML = icon(['sun', 'sunset', 'moon'][time])
+      world?.lighting(time)
+      break
+    case 'expand':
+      if (document.fullscreenElement) await document.exitFullscreen()
+      else await document.documentElement.requestFullscreen()
+      break
+  }
 })
-if(isHome){
- if(matchMedia('(hover:hover) and (prefers-reduced-motion:no-preference)').matches){
- for(const button of document.querySelectorAll<HTMLElement>('.intro .pill')){
- button.onpointermove=e=>{const r=button.getBoundingClientRect();button.style.translate=((e.clientX-r.left-r.width/2)*.06)+'px '+((e.clientY-r.top-r.height/2)*.12)+'px'}
- button.onpointerleave=()=>{button.style.translate=''}
- }
- }
- if(!document.fullscreenEnabled)$('[data-action=expand]').hidden=true
- window.addEventListener('fullscreenchange',()=>{$('[data-action=expand]').innerHTML=icon(document.fullscreenElement?'shrink':'expand')})
- window.addEventListener('keydown',e=>{
- if(!world||panel.open||e.metaKey||e.ctrlKey||e.altKey)return
- const k=e.key.toLowerCase()
- if(k==='escape'){world.explore(false);return}
- if(k==='r'){world.drive.reset();return}
- if(k==='enter'&&world.mode&&!$('#near').hidden&&document.activeElement===document.body){$('#near').click();return}
- if(['a','s','w','d','arrowup','arrowright','arrowdown','arrowleft'].includes(k)){e.preventDefault();(document.activeElement as HTMLElement)?.blur();world.explore(true);world.drive.keys.add(k)}
- })
- window.addEventListener('keyup',e=>world?.drive.keys.delete(e.key.toLowerCase()))
- window.addEventListener('blur',()=>world?.drive.stop())
- const stick=$('#stick')
- const update=(e:PointerEvent)=>{
- if(!world||!stick.hasPointerCapture(e.pointerId))return
- const box=stick.getBoundingClientRect(),x=e.clientX-box.left-box.width/2,z=e.clientY-box.top-box.height/2
- const size=Math.max(36,Math.hypot(x,z))
- Object.assign(world.drive.pad,{x:x/size,z:z/size})
- $('#stick i').style.transform='translate('+36*x/size+'px,'+36*z/size+'px)'
- }
- stick.onpointerdown=e=>{stick.setPointerCapture(e.pointerId);update(e)}
- stick.onpointermove=update;stick.onlostpointercapture=()=>{if(world)Object.assign(world.drive.pad,{x:0,z:0});$('#stick i').style.transform=''}
- import('./world').then(({createWorld})=>{
- $<HTMLProgressElement>('progress').value=2
- world=createWorld(stage,visit,fallback);$<HTMLProgressElement>('progress').value=3;world.lighting(time);world.active=!panel.open
- if(pending)trip(pending)
- }).catch(err=>{console.warn('Using HTML portfolio',err);fallback()})
-}else setup(app,path,visit)
-
-
-
+if (isHome) {
+  if (matchMedia('(hover:hover) and (prefers-reduced-motion:no-preference)').matches) {
+    for (const button of document.querySelectorAll<HTMLElement>('.intro .pill')) {
+      button.onpointermove = (e) => {
+        const r = button.getBoundingClientRect()
+        button.style.translate =
+          (e.clientX - r.left - r.width / 2) * 0.06 +
+          'px ' +
+          (e.clientY - r.top - r.height / 2) * 0.12 +
+          'px'
+      }
+      button.onpointerleave = () => {
+        button.style.translate = ''
+      }
+    }
+  }
+  if (!document.fullscreenEnabled) $('[data-action=expand]').hidden = true
+  window.addEventListener('fullscreenchange', () => {
+    $('[data-action=expand]').innerHTML = icon(document.fullscreenElement ? 'shrink' : 'expand')
+  })
+  window.addEventListener('keydown', (e) => {
+    if (!world || panel.open || e.metaKey || e.ctrlKey || e.altKey) return
+    const k = e.key.toLowerCase()
+    if (k === 'escape') {
+      world.explore(false)
+      return
+    }
+    if (k === 'r') {
+      world.drive.reset()
+      return
+    }
+    if (k === 'enter' && world.mode && !$('#near').hidden && document.activeElement === document.body) {
+      $('#near').click()
+      return
+    }
+    if (['a', 's', 'w', 'd', 'arrowup', 'arrowright', 'arrowdown', 'arrowleft'].includes(k)) {
+      e.preventDefault()
+      ;(document.activeElement as HTMLElement)?.blur()
+      world.explore(true)
+      world.drive.keys.add(k)
+    }
+  })
+  window.addEventListener('keyup', (e) => world?.drive.keys.delete(e.key.toLowerCase()))
+  window.addEventListener('blur', () => world?.drive.stop())
+  const stick = $('#stick')
+  const update = (e: PointerEvent) => {
+    if (!world || !stick.hasPointerCapture(e.pointerId)) return
+    const box = stick.getBoundingClientRect(),
+      x = e.clientX - box.left - box.width / 2,
+      z = e.clientY - box.top - box.height / 2
+    const size = Math.max(36, Math.hypot(x, z))
+    Object.assign(world.drive.pad, { x: x / size, z: z / size })
+    $('#stick i').style.transform = 'translate(' + (36 * x) / size + 'px,' + (36 * z) / size + 'px)'
+  }
+  stick.onpointerdown = (e) => {
+    stick.setPointerCapture(e.pointerId)
+    update(e)
+  }
+  stick.onpointermove = update
+  stick.onlostpointercapture = () => {
+    if (world) Object.assign(world.drive.pad, { x: 0, z: 0 })
+    $('#stick i').style.transform = ''
+  }
+  import('./world')
+    .then(({ createWorld }) => {
+      $<HTMLProgressElement>('progress').value = 2
+      world = createWorld(stage, visit, fallback)
+      $<HTMLProgressElement>('progress').value = 3
+      world.lighting(time)
+      world.active = !panel.open
+      if (pending) trip(pending)
+    })
+    .catch((err) => {
+      console.warn('Using HTML portfolio', err)
+      fallback()
+    })
+} else setup(app, path, visit)
