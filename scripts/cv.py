@@ -28,7 +28,12 @@ work="""#Experience
 =Level 9 Technologies, Nepal | Aug 2021 - Aug 2022
 *Built reusable Next.js and TypeScript components, integrated REST APIs and tested React workflows with Cypress.
 +Software Engineer at YoungInnovations
-=Nepal"""
+=Nepal
+#Leadership
++Vice President, Graduate Student Council
+=Arkansas Tech University
+*Support the President in coordinating council activities, recruiting graduate students and organizing events.
+*Connect students with university representatives and help plan initiatives for the graduate community."""
 side="""#Contact
 Russellville, Arkansas, USA
 @rbhusal@atu.edu
@@ -45,8 +50,9 @@ Islington College, Kathmandu
 =Graduated October 2022
 #Honors and Awards
 +Best Presenter Award
-IEEE UEMCON 2026, New York, USA
-AquaScan research presentation"""
+IEEE UEMCON 2026
+New York, United States
+AquaScan Research Presentation"""
 tech="""#Technical Skills
 +Languages and interfaces
 Python, TypeScript, JavaScript, SQL, Dart, React, Next.js, Flutter, Tailwind CSS
@@ -66,9 +72,8 @@ intro="""!Rachit Bhusal
 ~I build web and mobile applications and study computer vision at Arkansas Tech University. My work connects image classification, retrieval and mobile software for aquaculture."""
 academic="""#Research Interests
 Computer vision for aquaculture, image forensics, neuromorphic computing and efficient signal compression.
-#University Service
-+Graduate Student Council
-Helped plan academic and social events and designed materials to connect graduate students with campus programs."""
+#Campus Involvement
+Designed event materials and helped organize academic and social programs for graduate students."""
 def record(n,authors,desc):
  p=papers[n]
  return '+'+p['title'].replace('–','-')+'\n='+authors+'\n'+desc
@@ -83,7 +88,7 @@ page2="""!Rachit Bhusal
 #Presentations
 +AquaScan | IEEE UEMCON 2026
 =New York, United States
-Presented the mobile workflow for preliminary fish disease assessment and received the Best Presenter Award.
+Presented the mobile workflow for preliminary fish disease assessment at IEEE UEMCON.
 """+record(1,'K. M. Chirumamilla, R. Ghosh, A. S. Siddique, R. Bhusal, N. K. Sankurabhukta, Y. Ramena and A. Sharma. IEEE UEMCON, 2026.','Co-authored a study using SAM 3 to isolate water and YOLO11x to segment shrimp. Across 154 test images, water isolation reduced mean absolute counting error from 13.0 to 3.8 shrimp per image. The model achieved 98.3% precision, 89.8% recall and 93.9% F1.')+'\n@'+doi2
 right2="""#Research Manuscripts
 """+record(2,'A. Sharma, S. Bhandari, R. Bhusal, B. Asiroglu, L. Hong and T. Ensari. Biomimetics manuscript.','Implemented the software and contributed to methodology, validation and analysis. Compared bitstreams on WISDM accelerometer data. At matched signal quality the spiking codec used 53.5% more bits than the CNN.')+'\n'+record(3,'R. Bhusal. Research manuscript, 2026.','Simulated 10,000 ellipses per condition to assess resizing bias. Recovering the two coordinates separately gave a median absolute error of 3.2% for ellipse fitting on 4:3 images.')+"""
