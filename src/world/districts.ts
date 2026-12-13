@@ -64,7 +64,19 @@ export function district(side: number, surface: T.Material) {
   }
   group.add(trails(surface, side))
   b.box(side * 12.01, 0.48, 1.04, 0.069, 0.96, 0.069, timber)
-  label(group, west ? 'VILLAGE' : 'CAMPUS', side * 12.01, 0.87, 1.088, 1.12, '#643e27')
+  const sign = label(
+    group,
+    west ? 'VILLAGE →' : '← CAMPUS',
+    side * 11.954,
+    0.87,
+    1.13,
+    0.97,
+    '#643e27',
+    (-side * pi) / 2,
+  )
+  // The post backs the lettering when approaching from the other side.
+  sign.material.side = T.FrontSide
+  b.box(side * 11.99, 0.87, 1.13, 0.062, 0.247, 1.05, timber)
   for (let j = 0; j < 58; j++) {
     const a = rand() * tau
     if (Math.abs(Math.cos(a)) < 0.24 || (!west && Math.cos(a) < -0.53) || (west && Math.cos(a) < -0.82))

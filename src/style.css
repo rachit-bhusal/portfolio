@@ -106,7 +106,7 @@ summary:focus-visible {
 [data-time='2'] .home:before {
   background: radial-gradient(ellipse at 72% 60%, #294664, #101d31 72%);
 }
-[data-time='2'] {
+:root[data-time='2'] {
   --ink: #fffaf2;
   --muted: #c4d3e3;
   --paper: #122035;

@@ -422,11 +422,12 @@ h3,
   position: relative;
 }
 #bearing:before {
-  content: '◆';
-  color: #ffba71;
+  content: '';
   position: absolute;
-  top: -7px;
-  font-size: 10px;
+  inset: -5px;
+  background: linear-gradient(90deg, #f5cd83 50%, #ce904c 50%);
+  clip-path: polygon(50% 0, 61% 21%, 50% 16%, 39% 21%);
+  transform: rotate(var(--heading, 0deg));
 }
 .riding #near {
   top: 94px;

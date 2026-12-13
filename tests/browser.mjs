@@ -171,6 +171,11 @@ try {
   await click(a('sun'))
   await p.waitForTimeout(1500)
   await shot('night')
+  await axe(p)
+  assert.equal(
+    await p.locator('.intro .role').evaluate((el) => getComputedStyle(el).color),
+    'rgb(255, 250, 242)',
+  )
   await click(a('sun'))
   await click(a('audio'))
   await click(a('audio'))

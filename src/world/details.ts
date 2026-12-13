@@ -26,7 +26,7 @@ export function label(
     g.fillStyle = color
     g.fillRect(0, 0, 512, 104)
     g.fillStyle = 'white'
-    g.font = 'bold 62px Arial'
+    g.font = 'bold 62px Geist, sans-serif'
     g.textAlign = 'center'
     g.fillText(text, 256, 74, 480)
   })

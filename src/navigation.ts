@@ -184,7 +184,9 @@ export function dashboard(stage: HTMLElement) {
   const get = (id: string) => document.getElementById(id)!
   const where = get('where'),
     near = get('near'),
-    bearing = get('bearing')
+    bearing = get('bearing'),
+    lock = document.querySelector<HTMLButtonElement>('[data-action=lock]')!
+  let lastBearing = NaN
   const svg = stage.ownerDocument.querySelector<SVGSVGElement>('#map svg')!,
     arrow = svg.querySelector('.trail-marker')!,
     path = svg.querySelector('polyline')!
@@ -198,7 +200,10 @@ export function dashboard(stage: HTMLElement) {
     if (open) explored.add(p.id)
     const compass = ((Math.atan2(Math.sin(d.angle), -Math.cos(d.angle)) * 180) / Math.PI + 360) % 360
     put(get('pace'), d.gait)
-    const lock = document.querySelector<HTMLButtonElement>('[data-action=lock]')!
+    if (compass !== lastBearing) {
+      bearing.style.setProperty('--heading', compass + 'deg')
+      lastBearing = compass
+    }
     if (lock.ariaPressed !== String(on)) {
       lock.ariaPressed = String(on)
       lock.title = lock.ariaLabel = on ? 'Unlock camera · V' : 'Lock camera · V'
