@@ -1,5 +1,5 @@
 import type { IncomingMessage, ServerResponse } from 'node:http'
-import { profile } from '../src/profile.ts'
+import { contactAddress } from '../src/contact-address.mjs'
 const used = new Map<string, number[]>()
 export default async function contact(
   req: IncomingMessage & { body?: Record<string, string> },
@@ -42,7 +42,7 @@ export default async function contact(
       },
       body: JSON.stringify({
         from: process.env.CONTACT_FROM,
-        to: profile.email,
+        to: contactAddress,
         reply_to: email,
         subject: 'Portfolio contact from ' + name,
         text: message + '\n\n' + email,

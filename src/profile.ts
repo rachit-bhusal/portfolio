@@ -1,8 +1,10 @@
+import { contactAddress } from './contact-address.mjs'
+
 export const profile = {
   name: 'Rachit Bhusal',
   role: 'Software Engineer & AI Researcher',
   location: 'Russellville, Arkansas',
-  email: 'rbhusal@atu.edu',
+  email: contactAddress,
   linkedin: 'https://www.linkedin.com/in/rachit-bhusal/',
   github: 'https://github.com/rachit-bhusal',
   intro:
