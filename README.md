@@ -1,6 +1,6 @@
 # Rachit Bhusal
 
-An illustrated, drivable portfolio about software engineering in Nepal, graduate research in Arkansas and an IEEE presentation in New York.
+From the Himalayas to the American Heartland. Ride through Rachit’s Nepal, Arkansas and New York story, or read his work and research directly in Recruiter Mode.
 
 ![Explore Mode](docs/desktop.png)
 
@@ -25,42 +25,44 @@ With the preview running on port 4173, run `npm test` in another terminal. The s
 
 ## Explore
 
-The floating navigation and landmark pins start an automatic drive. Follow the turquoise arrows, or take the wheel at any time. The world map also offers immediate travel. The compact map follows the car and the large map remembers visited locations for this session.
+Select the horse or **Explore on Horseback** to ride freely. Select a destination from the brass navigation bar for a guided ride. The world map offers instant travel and remembers visited locations for the session. Select the campus in the opening scene to read about Arkansas Tech.
 
 | Control | Action |
 | --- | --- |
-| W / S, Up / Down | Accelerate, brake, then reverse |
-| A / D, Left / Right | Steer |
-| Space | Handbrake |
-| E | Open a nearby stop |
+| W / S, Up / Down | Move forward, slow down or walk backward |
+| A / D, Left / Right | Turn, including while standing still |
+| Shift + forward | Gallop |
+| Space | Jump |
+| E | Open a nearby stop or cancel a guided trip |
 | M | Toggle the world map |
-| C | Cycle Chase, Isometric, Cinematic, Orbit and Top down |
+| C | Cycle Trail, Isometric, Cinematic, Orbit and Top down |
+| V | Lock or release the viewing angle |
 | Drag / scroll | Orbit and adjust camera distance |
-| N / L | Change time of day / toggle headlights |
-| F | Fullscreen when available |
-| R / Escape | Reset car / close panel or return home |
+| N | Cycle golden hour, sunset and night |
+| F | Fullscreen where supported |
+| R / Escape | Reset horse / close panel or return home |
 
-On touchscreens the joystick steers and drives. Hold the plus or minus pedal for throttle or braking and P for the handbrake. Open the menu to pick a destination. Settings include camera distance, camera reset, world reset and Auto, Low, Medium and High graphics. Sound starts muted.
+On touchscreens use the joystick, Jump and Gallop. Drag the scene to look around. Riding controls take over a guided trip immediately. Settings include camera distance, reset options and Auto, Low, Medium and High graphics. Enable sound in the header to hear the trail.
 
-![Driving with route guidance](docs/route.png)
+![Guided ride](docs/route.png)
 
-- Open the terminal and enter `help`. Try the greeting beside Rachit’s name.
-- Use [/recruiter](./docs/recruiter.png) for a conventional overview without the 3D bundle. The production build emits standalone HTML for all professional sections, including each paper. Reduced motion skips automatic journeys. Without WebGL, the island becomes a still image and Explore opens the HTML profile.
+- Open the terminal under Settings and enter `help`. Try the greeting above Rachit’s name.
+- Use [Recruiter Mode](./docs/recruiter.png) at `/recruiter` to skip loading the 3D bundle. The production build emits standalone HTML for all professional sections, including each paper. Reduced motion skips guided rides. Without WebGL, the site shows a still rendering and Explore opens the HTML profile.
 
 ## Edit the portfolio
 
 | File | Contents |
 | --- | --- |
 | `src/profile.ts` | Work history, contact details, education, technology groups and research records |
-| `src/ui.ts`, `src/navigation.ts`, `src/style.css`, `src/tour.css` | Shared HTML, responsive layout, navigable panels and landing page |
+| `src/ui.ts`, `src/navigation.ts`, `src/style.css`, `src/tour.css`, `src/west.css` | Shared HTML, responsive layout, navigable panels and landing page |
 | `src/main.ts`, `src/extras.ts` | Controls, audio, routing, forms, terminal and citation actions |
 | `src/lab.ts` | Educational simulations. These do not run trained models |
-| `src/world/` | Procedural landmarks, car model, route graph, physics, camera, lighting and sound |
+| `src/world/` | Procedural landmarks, horse and rider, route graph, physics, camera, lighting and sound |
 | `src/viewer.ts` | On-demand PDF.js viewer |
 | `scripts/pages.mjs` | Static HTML, page metadata, canonical URLs, structured data, sitemap and robots |
 | `public/cv/` | Completed résumé and academic CV with editable files |
 
-The landmark list in `src/world/places.ts` provides the 3D coordinates, map markers and road stops. Its three connected loops share one graph for driving and route previews. Keep the stop on a traversable lane and the pin over the landmark. Add a corresponding panel in `src/ui.ts` and a permanent collision footprint in `src/world/drive.ts` for new buildings. For movable objects see `src/world/physics.ts`.
+The landmark list in `src/world/places.ts` provides the 3D coordinates, map markers and trail stops. Its three connected loops share one graph for riding and route previews. Keep the stop on a traversable lane and the pin over the landmark. Add a corresponding panel in `src/ui.ts` and a permanent collision footprint in `src/world/ride.ts` for new buildings. For movable objects see `src/world/physics.ts`.
 
 To add a study, append a record in `studies` with a unique slug. Use a DOI only for an identified publication. Supply a PDF URL only for a publicly shareable copy. For a study with a new methodology, add its illustration to `src/lab.ts`. The homepage and recruiter profile use the same records. Keep the citation formatter in `src/extras.ts` and structured data in `scripts/pages.mjs` in sync when adding a new venue or paper type.
 
@@ -85,7 +87,6 @@ The endpoint checks input, origin, length, a honeypot and a per-instance submiss
 ## Research and assets
 
 - [AquaScan, IEEE UEMCON 2026](https://doi.org/10.1109/UEMCON70256.2026.11775526) and [shrimp detection, IEEE UEMCON 2026](https://doi.org/10.1109/UEMCON70256.2026.11775546) link to their publication records. The conference papers and unpublished drafts are not redistributed.
-- The islands, car, buildings, flags, demo illustrations, logo, cursor and synthesized chimes are original to this project. The share image and fallback image are renders of the site and its scene.
-- Fonts are bundled locally. See [third-party notices](public/licenses) for Three.js, Cannon ES, Lucide, PDF.js, Bricolage Grotesque, Geist and IBM Plex Mono. The respective authors retain rights to their contributions.
-- [Test and performance report](docs/TESTING.md) · [Phone view](docs/mobile.png) · [Driving](docs/driving.png) · [Night](docs/night.png) · [Research](docs/research.png) · [CV preview](docs/mobile-cv.png)
-
+- The terrain, horse, rider, buildings, flags, demo illustrations, logo, cursor and synthesized audio are original to this project. The share image and fallback image are renders of the site and its scene.
+- Fonts are bundled locally. See [third-party notices](public/licenses) for Three.js, Cannon ES, Lucide, PDF.js, Fraunces and Geist. The respective authors retain rights to their contributions.
+- [Test and performance report](docs/TESTING.md) · [Phone view](docs/mobile.png) · [Riding](docs/riding.png) · [Mobile controls](docs/mobile-riding.png) · [Night](docs/night.png) · [Research](docs/research.png) · [CV preview](docs/mobile-cv.png)

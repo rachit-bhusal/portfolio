@@ -110,12 +110,12 @@ export function banner(
     mesh.geometry.computeVertexNormals()
   }
 }
-export function centerDetails(scene: T.Scene) {
+export function centerDetails(scene: T.Object3D) {
   const b = new Batch(),
     lit = new Batch()
   const flags = [
     banner(scene, b, -6.82, 3.68, -1.59, true, 1.07),
-    banner(scene, b, 2.86, 2.82, -0.52, false, 1.15),
+    banner(scene, b, 3.545, 2.34, -0.625, false, 0.82),
     banner(scene, b, 5.23, 3.19, -3.94, false, 1.39),
   ]
   // Copper figure, raised torch and radiating crown on a stone plinth
@@ -135,31 +135,6 @@ export function centerDetails(scene: T.Scene) {
   label(scene, 'BROADWAY', 6.55, 1.29, -3.52, 1.23, '#136753')
   b.tube(6.55, 0.62, -3.52, 0.026, 1.24, slate)
   const board = label(scene, 'NEW YORK', 3.22, 1.5, -4.92, 2.03, '#142633')
-  // A yellow cab waiting at a zebra crossing below the Manhattan skyline.
-  const taxi = new Batch()
-  taxi.box(0, 0.149, 0, 0.89, 0.17, 0.404, gold)
-  taxi.box(0, 0.301, 0, 0.514, 0.155, 0.367, slate)
-  taxi.box(0, 0.392, 0, 0.49, 0.042, 0.381, gold)
-  taxi.box(0, 0.45, 0, 0.171, 0.091, 0.119, white)
-  for (const side of [-1, 1])
-    for (const i of [-1, 1])
-      taxi.tube(i * 0.27, 0.114, side * 0.204, 0.102, 0.053, slate, 0.102, 12, 0, 0, pi / 2)
-  const cab = taxi.mesh()
-  cab.position.set(3.21, 0.056, -3.93)
-  cab.rotation.y = -0.28
-  scene.add(cab)
-  for (let i = -2; i <= 2; i++) {
-    const a = 2.185 + i * 0.046
-    b.box(6.92 * Math.sin(a), 0.064, 3.84 * Math.cos(a), 0.103, 0.013, 1.39, white, a)
-  }
-  for (const [x, z] of [
-    [4.09, -4.01],
-    [6.66, -2.82],
-  ]) {
-    b.tube(x, 0.693, z, 0.026, 1.38, slate)
-    b.beam([x, 1.38, z], [x - 0.18, 1.5, z + 0.19], 0.048, slate)
-    lit.box(x - 0.19, 1.47, z + 0.2, 0.19, 0.068, 0.16, '#ffedba')
-  }
   // Suitcase beside the home cottage
   b.box(1, 0.28, 3.12, 0.29, 0.45, 0.18, '#d67824')
   b.box(1, 0.573, 3.12, 0.14, 0.16, 0.026, slate)
@@ -167,10 +142,6 @@ export function centerDetails(scene: T.Scene) {
     b.box(1 + k * 0.08, 0.28, 3.12, 0.029, 0.454, 0.183, '#77382a')
     b.ball(1 + k * 0.09, 0.049, 3.12, 0.04, 0.05, 0.04, slate)
   }
-  b.box(1.1, 3.05, -1.64, 0.53, 0.063, 0.53, slate, pi / 4)
-  b.tube(1.1, 2.94, -1.64, 0.18, 0.18, slate)
-  b.beam([1.1, 3.08, -1.65], [1.1, 3.08, -1.28], 0.027, gold)
-  b.box(1.1, 3, -1.28, 0.048, 0.18, 0.043, gold)
   const keys = new Batch()
   for (let i = 0; i < 11; i++)
     for (let j = 0; j < 3; j++)

@@ -1,9 +1,9 @@
 import * as T from 'three'
 import { Batch, slate, red, gold, white, timber, glass, cyan, pi, randomizer } from './kit'
 import { balloon, temple, campus, house, lab } from './models'
-import { bridgeHeight, river, road, places, distance } from './places'
+import { bridgeHeight, river, places, distance } from './places'
 
-export function island(scene: T.Scene) {
+export function island(scene: T.Group) {
   const b = new Batch(),
     water = new Batch(),
     flags = new Batch(),
@@ -14,7 +14,7 @@ export function island(scene: T.Scene) {
     obstacles: number[][] = []
   const shade = (x: number, z: number, r: number, d = r) => dots.push([x, z, r, d])
   const pine = (x: number, z: number, h: number) => {
-    const c = ['#255f50', '#288567', '#35885b', '#237567', '#408c58'][Math.floor(rand() * 5)]
+    const c = ['#374b39', '#546044', '#556641', '#445338', '#607246'][Math.floor(rand() * 5)]
     trees.tube(x, h * 0.22, z, 0.056 * h, h * 0.42, timber, 0.042 * h, 6)
     for (let j = 0; j < 3; j++)
       trees.tube(
@@ -23,7 +23,7 @@ export function island(scene: T.Scene) {
         z,
         h * (0.28 - j * 0.045),
         h * 0.49,
-        j === 2 ? '#54a567' : c,
+        j === 2 ? '#6a793e' : c,
         0.01,
         8,
       )
@@ -39,7 +39,7 @@ export function island(scene: T.Scene) {
     const [u, v] = cliff[(i + 1) % cliff.length]
     const p = (a: number, h: number) => [x * a, h, z * a],
       q = (a: number, h: number) => [u * a, h, v * a]
-    b.tri([0, 0, 0], p(1, 0), q(1, 0), '#a0c958')
+    b.tri([0, 0, 0], p(1, 0), q(1, 0), '#adac67')
     b.quad(p(1, 0), p(1.012, -0.18), q(1.012, -0.18), q(1, 0), '#86b84d')
     b.quad(p(1.012, -0.18), p(1, -0.4), q(1, -0.4), q(1.012, -0.18), '#649740')
     b.quad(p(1, -0.4), p(0.96, -1.48), q(0.96, -1.48), q(1, -0.4), i % 3 ? '#c87647' : '#db8956')
@@ -87,33 +87,12 @@ export function island(scene: T.Scene) {
   peak(-1, -6.19, 2.95, 4.65)
   peak(-3.88, -5.86, 3.7, 6.63)
   peak(-2.35, -5.17, 2.04, 3.62)
-  for (let i = 0; i < 120; i++) {
-    const t = (i * pi) / 60
-    const point = (k: number, s: number) => {
-      const { x, z } = road(k)
-      return [x + s * Math.sin(k), 0.048 + bridgeHeight(x, z), z + s * Math.cos(k)]
-    }
-    if (i % 3 === 0 && !(t > 5.46 && t < 6.1)) {
-      const a = point(t, -0.029),
-        d = point(t, 0.029),
-        f = point(t + pi / 53, 0.029),
-        e = point(t + pi / 53, -0.029)
-      for (const p of [a, d, f, e]) p[1] += 0.006
-      b.quad(a, d, f, e, '#fff6d7')
-    }
-    for (const [a, d, c] of [
-      [-0.87, -0.75, '#e3b875'],
-      [-0.75, 0.75, '#ffdc9e'],
-      [0.75, 0.87, '#e3b875'],
-    ] as const)
-      b.quad(point(t, a), point(t, d), point(t + pi / 60, d), point(t + pi / 60, a), c)
-  }
   for (let i = 0; i < 24; i++) {
     const z = -2.3 + i * 0.395
     for (const [s, c, y] of [
       [1.08, '#f2d28f', 0.012],
-      [0.94, '#32bbce', 0.021],
-      [0.67, '#1caec7', 0.026],
+      [0.94, '#659c93', 0.021],
+      [0.67, '#568c89', 0.026],
     ] as const)
       b.quad(
         [river(z) - s, y, z],
@@ -130,7 +109,7 @@ export function island(scene: T.Scene) {
   const fall = river(7.18)
   for (let j = 0; j < 14; j++) {
     const x = fall + (j - 6.5) * 0.135
-    b.box(x, -1.4, 7.22, 0.144, 2.9, 0.47, ['#32d9eb', '#55e1ee', '#16b9d4'][j % 3], 0, 0, -0.09)
+    b.box(x, -1.4, 7.22, 0.144, 2.9, 0.47, ['#559491', '#92b5ae', '#16b9d4'][j % 3], 0, 0, -0.09)
     water.box(x, -rand() * 2.15 - 0.3, 7.6, 0.055, 0.25 + rand() * 0.59, 0.045, '#bbf6ff')
     b.ball(x, -2.76 + rand() * 0.22, 7.58 + rand() * 0.27, 0.36, 0.26 + rand() * 0.18, 0.43, '#e2fcfc')
   }
@@ -141,7 +120,7 @@ export function island(scene: T.Scene) {
     b.box(x, y, z, 0.2, 0.094, 2.16, j % 2 ? '#b46939' : '#d88244', 0, -(x + 3) * 0.17)
     for (const k of [-1, 1]) {
       if (j % 3 === 0) {
-        b.box(x, y + 0.26, z + k * 0.96, 0.113, 0.6, 0.114, red)
+        b.box(x, y + 0.26, z + k * 0.96, 0.113, 0.6, 0.114, timber)
         b.ball(x, y + 0.575, z + k * 0.96, 0.093, 0.073, 0.093, gold)
       }
       if (j < 18) {
@@ -150,7 +129,7 @@ export function island(scene: T.Scene) {
           [x, y + 0.454, z + k * 0.96],
           [u, bridgeHeight(u, z) + 0.541, 4.58 * Math.sqrt(1 - (u / 6.92) ** 2) + k * 0.96],
           0.096,
-          red,
+          timber,
         )
       }
     }
@@ -159,7 +138,7 @@ export function island(scene: T.Scene) {
   campus(b, 1.45, -1.65)
   lab(b, 4.5, 1.05)
   house(b, -8.33, -1.85, 0.89, red)
-  house(b, -0.38, 1.5, 1.09, '#d94523')
+  house(b, -0.38, 1.5, 1.09, '#9c4730')
   house(b, 1.51, 2.21, 0.79, '#356580')
   house(b, -0.24, 5.92, 0.76, '#d94928')
   for (const p of places.filter((p) => !p.zone)) shade(p.x, p.z, 2.5, 1.84)
@@ -236,7 +215,7 @@ export function island(scene: T.Scene) {
       pine(x, z, 0.63 + rand() * (z > 3 ? 0.93 : 1.63))
     } else {
       const s = 0.095 + rand() * 0.207
-      b.ball(x, s * 0.41, z, s, s * 0.97, s, rand() > 0.22 ? '#79ad33' : '#ffae27')
+      b.ball(x, s * 0.41, z, s, s * 0.97, s, rand() > 0.22 ? '#8c913c' : '#ffae27')
     }
   }
   for (const [x, z, h] of [
@@ -278,14 +257,14 @@ export function island(scene: T.Scene) {
   }
   const contact = new Batch()
   for (const [x, z, w, d] of dots) {
-    for (let j = 1; j <= 4; j++)
+    for (let j = 2; j <= 4; j += 2)
       contact.tube(x, 0.03 + j * 0.001, z, ((w + d) * j) / 8, 0.001, '#253216', ((w + d) * j) / 8, 9)
   }
   const ao = contact.mesh(
     new T.MeshBasicMaterial({
       vertexColors: true,
       transparent: true,
-      opacity: 0.085,
+      opacity: 0.17,
       depthWrite: false,
     }),
   )

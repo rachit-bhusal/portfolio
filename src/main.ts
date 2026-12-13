@@ -33,8 +33,9 @@ function fallback() {
   failed = true
   world?.dispose()
   world = undefined
-  document.body.classList.remove('driving')
-  stage.innerHTML = '<img class="still" src="/island.webp" alt="Rachit’s Himalayan island">'
+  document.body.classList.remove('riding')
+  stage.innerHTML =
+    '<picture><source media="(max-aspect-ratio:21/20)" srcset="/trail-mobile.webp"><img class="still" src="/island.webp" alt="Rachit on horseback in the Arkansas countryside"></picture>'
   $('.hint').textContent = 'Explore the text edition'
   $('[data-action=explore]').innerHTML = icon('compass') + 'Explore Portfolio'
   $('[data-action=sun]').hidden = true
@@ -46,7 +47,7 @@ function visit(id: string) {
   if (!panel.open) panel.showModal()
   panel.scrollTop = 0
   panel.classList.toggle('mapview', id === 'map')
-  if (id === 'map') bindMap(panel, world?.drive)
+  if (id === 'map') bindMap(panel, world?.ride)
   if (id === 'menu' && world) {
     $('.inside').innerHTML =
       dock() +
@@ -150,7 +151,7 @@ document.addEventListener('click', async (e) => {
   if (el.id === 'near') {
     if (el.dataset.open === 'home') world?.explore(false)
     else if (el.dataset.open) visit(el.dataset.open)
-    else world?.drive.stop()
+    else world?.ride.stop()
     return
   }
   switch (action) {
@@ -174,8 +175,8 @@ document.addEventListener('click', async (e) => {
     case 'camera':
       world?.controls.next()
       break
-    case 'light':
-      world?.toggleLights()
+    case 'lock':
+      world?.controls.toggle()
       break
     case 'guide':
     case 'settings':
@@ -210,7 +211,9 @@ document.addEventListener('click', async (e) => {
 })
 if (isHome) {
   if (matchMedia('(hover:hover) and (prefers-reduced-motion:no-preference)').matches) {
-    for (const button of document.querySelectorAll<HTMLElement>('.intro .pill')) {
+    for (const button of document.querySelectorAll<HTMLElement>(
+      '.intro .pill,.home header .dock button',
+    )) {
       button.onpointermove = (e) => {
         const r = button.getBoundingClientRect()
         button.style.translate =
@@ -235,7 +238,7 @@ if (isHome) {
     }
     if (!world || panel.open || e.metaKey || e.ctrlKey || e.altKey) return
     const k = e.key.toLowerCase()
-    if (e.repeat && ['m', 'c', 'n', 'e', 'l', 'f', 'r'].includes(k)) return
+    if (e.repeat && ['m', 'c', 'n', 'e', 'v', ' ', 'f', 'r'].includes(k)) return
     if (k === 'm') {
       visit('map')
       return
@@ -249,8 +252,8 @@ if (isHome) {
       $('#near').click()
       return
     }
-    if (k === 'l') {
-      world.toggleLights()
+    if (k === 'v') {
+      world.controls.toggle()
       return
     }
     if (k === 'n') {
@@ -273,22 +276,32 @@ if (isHome) {
       $('#near').click()
       return
     }
-    if ([' ', 'a', 's', 'w', 'd', 'arrowup', 'arrowright', 'arrowdown', 'arrowleft'].includes(k)) {
+    if (k === 'shift' && !world.mode) {
+      world.ride.keys.add('shift')
+      return
+    }
+    if (
+      ['shift', ' ', 'a', 's', 'w', 'd', 'arrowup', 'arrowright', 'arrowdown', 'arrowleft'].includes(k)
+    ) {
       e.preventDefault()
       ;(document.activeElement as HTMLElement)?.blur()
       world.explore(true)
-      world.drive.keys.add(k)
+      world.ride.keys.add(k)
     }
   })
-  window.addEventListener('keyup', (e) => world?.drive.keys.delete(e.key.toLowerCase()))
-  window.addEventListener('blur', () => world?.drive.stop())
+  window.addEventListener('keyup', (e) => {
+    if (e.key !== ' ') world?.ride.keys.delete(e.key.toLowerCase())
+  })
+  window.addEventListener('blur', () => world?.ride.stop())
   for (const el of document.querySelectorAll<HTMLElement>('[data-key]')) {
     el.onpointerdown = (e) => {
       e.preventDefault()
       el.setPointerCapture(e.pointerId)
-      world?.drive.keys.add(el.dataset.key!)
+      world?.ride.keys.add(el.dataset.key!)
     }
-    el.onlostpointercapture = () => world?.drive.keys.delete(el.dataset.key!)
+    el.onlostpointercapture = () => {
+      if (el.dataset.key !== ' ') world?.ride.keys.delete(el.dataset.key!)
+    }
   }
   const stick = $('#stick')
   const update = (e: PointerEvent) => {
@@ -297,7 +310,7 @@ if (isHome) {
       x = e.clientX - box.left - box.width / 2,
       z = e.clientY - box.top - box.height / 2
     const size = Math.max(36, Math.hypot(x, z))
-    Object.assign(world.drive.pad, { x: x / size, z: z / size })
+    Object.assign(world.ride.pad, { x: x / size, z: z / size })
     $('#stick i').style.transform = 'translate(' + (36 * x) / size + 'px,' + (36 * z) / size + 'px)'
   }
   stick.onpointerdown = (e) => {
@@ -306,7 +319,7 @@ if (isHome) {
   }
   stick.onpointermove = update
   stick.onlostpointercapture = () => {
-    if (world) Object.assign(world.drive.pad, { x: 0, z: 0 })
+    if (world) Object.assign(world.ride.pad, { x: 0, z: 0 })
     $('#stick i').style.transform = ''
   }
   import('./world')

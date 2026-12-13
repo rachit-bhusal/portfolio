@@ -20,6 +20,7 @@ export function lane(x: number, z: number) {
   return Math.min(ring, Math.hypot(Math.max(0, 6.92 - Math.abs(x), Math.abs(x) - 12.64), z))
 }
 export const ground = (x: number, z: number) => {
+  if (Math.abs(x) > 7.03 && Math.abs(x) < 12.6 && Math.abs(z) < 0.83) return 0.063
   const deck = bridgeHeight(x, z)
   if (x >= -4.73 && x <= -1.28 && Math.abs(z - 4.58 * Math.sqrt(1 - (x / 6.92) ** 2)) < 1.02)
     return 0.134 + deck
@@ -84,7 +85,7 @@ export const places = [
   {
     id: 'skills',
     name: 'Tech hub',
-    district: 'Innovation Drive',
+    district: 'Innovation Trail',
     x: 7.97,
     z: -2.39,
     h: 1.8,
@@ -172,7 +173,7 @@ export const places = [
   {
     id: 'tea',
     name: 'Tea house',
-    district: 'Village Road',
+    district: 'Village Trail',
     x: -16.3,
     z: 2,
     h: 2.02,

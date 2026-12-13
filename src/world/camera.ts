@@ -1,35 +1,36 @@
 import * as T from 'three'
-import { angleDiff, type Driver } from './drive'
-import { ground } from './places'
-export const views = ['Chase', 'Isometric', 'Cinematic', 'Orbit', 'Top down']
-export function rig(canvas: HTMLCanvasElement, driver: Driver, reduce: MediaQueryList) {
-  const camera = new T.PerspectiveCamera(10, 1, 0.033, 320)
-  let view = reduce.matches ? 1 : 0,
+import type { Rider } from './ride'
+import { ground, type Point } from './places.ts'
+export const views = ['Trail', 'Isometric', 'Cinematic', 'Orbit', 'Top down']
+export function rig(canvas: HTMLCanvasElement, rider: Rider, reduce: MediaQueryList) {
+  const camera = new T.PerspectiveCamera(49, 1, 0.028, 120)
+  let view = 0,
     range = 1,
     az = 0,
-    el = 0.52,
-    drag = false,
+    el = 0.276,
     px = 0,
     py = 0,
     skip = false,
+    drag = false,
+    held = false,
     follow = false,
-    reversing = false
-  let yaw = 0,
-    pitch = 0.53,
-    distance = 55,
-    x = 0,
-    y = 1.69,
-    z = 0,
-    dx = 0,
-    dy = 0
-  const damp = (v: number, to: number, k: number, dt: number) =>
-    reduce.matches ? to : T.MathUtils.damp(v, to, k, dt)
+    delay = 0
+  const forward = new T.Vector3(0, 0, 1),
+    axis = new T.Vector3(0, 1, 0),
+    focus = new T.Vector3(),
+    direction = new T.Vector3(),
+    desired = new T.Quaternion(),
+    rotation = new T.Quaternion()
+  let boom = 2.55,
+    pitch = 0.276
   const reset = () => {
+    view = 0
+    az = rider.angle + Math.PI
+    el = 0.276
+    held = false
+    delay = 0
     range = 1
-    view = reduce.matches ? 1 : 0
-    az = driver.angle + Math.PI
-    el = 0.52
-    reversing = skip = drag = false
+    drag = skip = false
   }
   function down(e: PointerEvent) {
     skip = false
@@ -37,106 +38,94 @@ export function rig(canvas: HTMLCanvasElement, driver: Driver, reduce: MediaQuer
     px = e.clientX
     py = e.clientY
     drag = true
-    skip = false
     canvas.setPointerCapture(e.pointerId)
   }
   function move(e: PointerEvent) {
-    if (!follow) {
-      dx = (e.clientX / innerWidth - 0.5) * 0.077
-      dy = (e.clientY / innerHeight - 0.5) * 0.039
-      return
-    }
     if (!drag) return
-    if (Math.hypot(px - e.clientX, py - e.clientY) > 3 || skip) {
-      if (view !== 3) {
-        az = yaw
-        el = pitch
-        view = 3
-      }
-      skip = true
-      az += (px - e.clientX) * 0.008
-      el = T.MathUtils.clamp(el + (e.clientY - py) * 0.007, 0.16, 1.48)
-      px = e.clientX
-      py = e.clientY
-    }
+    if (Math.hypot(e.clientX - px, e.clientY - py) < 3 && !skip) return
+    skip = true
+    delay = 1.9
+    if (view !== 0 && view !== 3) view = 3
+    az += (px - e.clientX) * 0.006
+    el = T.MathUtils.clamp(el + (e.clientY - py) * 0.006, 0.08, 1.495)
+    px = e.clientX
+    py = e.clientY
   }
   function wheel(e: WheelEvent) {
     if (follow) {
       e.preventDefault()
-      range = T.MathUtils.clamp(range + e.deltaY * 0.001, 0.56, 1.67)
+      range = T.MathUtils.clamp(range + e.deltaY * 0.001, 0.65, 1.62)
     }
   }
   function up() {
     drag = false
   }
   canvas.addEventListener('pointerdown', down)
-  window.addEventListener('pointermove', move)
+  canvas.addEventListener('pointermove', move)
   canvas.addEventListener('lostpointercapture', up)
   canvas.addEventListener('wheel', wheel, { passive: false })
-  function frame(w: number, h: number, t: number, dt: number, zoom: number, on: boolean) {
+  function frame(w: number, h: number, dt: number, on: boolean, pos: Point, heading: number) {
+    const portrait = w / h < 1
+    camera.aspect = w / h
+    const init = !follow
     follow = on
-    const aspect = w / h,
-      v = driver.speed,
-      a = driver.angle,
-      u = driver.pos.x,
-      r = driver.pos.z
-    if (v < -0.65) reversing = true
-    if (v > 0.35) reversing = false
-    const rear = a + (reversing ? 0 : Math.PI)
-    const cameraYaw = [rear, -0.46, reduce.matches ? 0.76 : 0.47 + t * 0.21, az, 0][view]
-    const angle = [0.395, 0.77, 0.36 + 0.12 * Math.cos(t * 0.37), el, 1.569][view]
-    const top = view === 4,
-      wide = view === 1 || top
-    const homeHeight =
-      Math.max(18.3, 23.85 / aspect) * (1 + (reduce.matches ? 0 : 0.12 * Math.exp(-t * 3.6)))
-    const homeDist = homeHeight / (2 * Math.tan(Math.PI / 46))
-    const intro = reduce.matches ? 0 : 0.128 * Math.exp(-3.67 * t)
-    const look = reduce.matches ? 0 : dx + intro
-    yaw += damp(0, angleDiff((on ? cameraYaw : look) - yaw), on ? 6 : 5, dt)
-
-    const height = ground(u, r),
-      lookAhead = wide ? 0 : Math.min(0.82, 0.16 + Math.abs(v) * 0.082)
-    const lead = on && view === 0 ? lookAhead : 0
-    x = damp(x, zoom * u - Math.sin(yaw) * lead, 18, dt)
-    z = damp(z, zoom * r - Math.cos(yaw) * lead, 18, dt)
-    y = damp(y, T.MathUtils.lerp(1.69, height + 0.35, zoom), 10, dt)
-    const fov = top ? 18 : view === 1 ? 25 : 41 + Math.min(8, Math.abs(v) * 1.05) + (aspect < 1 ? 13 : 0)
-    let dist = [4.06, 14.5, 6.55, 5.62, 43][view] * range
-    if (aspect < 1) dist *= 1.2
-    let lift = 0
-    if (on && !wide) {
-      // Lift above occluders between the focus and the desired camera position.
-      for (const [ox, oz, radius] of driver.blocks) {
-        const along = (ox - x) * Math.sin(yaw) + (oz - z) * Math.cos(yaw)
-        if (along <= 0.21 || along > dist + 0.45) continue
-        const cross = Math.abs((ox - x) * Math.cos(yaw) - (oz - z) * Math.sin(yaw))
-        if (cross < radius + 0.22)
-          lift = Math.max(lift, Math.atan2(Math.max(1.35, 2.36 * radius), along) - angle + 0.07)
-      }
-      if ((r < -2.1 && u < 1 && u > -9) || (u < -14 && u > -22 && r < -3) || (r < -2.3 && u > 1))
-        lift = Math.max(lift, 1.04 - angle)
+    if (!on) {
+      const narrow = w / h < 1.05
+      camera.fov = narrow ? 38 : 33
+      camera.position.set(
+        0,
+        narrow ? 1.68 : 1.55,
+        narrow ? Math.max(8.05, 5.1 / (w / h)) : Math.max(6.85, 10.35 / (w / h)),
+      )
+      camera.lookAt(0, 1.39, 0)
+      camera.setViewOffset(w, h, narrow ? 0 : -w * 0.183, narrow ? -h * 0.149 : 0, w, h)
+      camera.updateMatrixWorld()
+      return
     }
-    pitch = damp(
-      pitch,
-      on ? Math.min(1.55, angle + lift) : 0.533 + (reduce.matches ? 0 : dy),
-      lift > 0 ? 13 : 6,
-      dt,
-    )
-    const desired = T.MathUtils.lerp(homeDist, dist, zoom)
-    distance = damp(distance, desired, 15, dt)
-    const visible = T.MathUtils.lerp(
-      homeHeight,
-      2 * dist * Math.tan(T.MathUtils.degToRad(fov / 2)),
-      zoom,
-    )
-    camera.aspect = aspect
-    camera.fov = T.MathUtils.radToDeg(2 * Math.atan(visible / (2 * distance)))
-    camera.position.set(
-      x + Math.sin(yaw) * Math.cos(pitch) * distance,
-      y + Math.sin(pitch) * distance,
-      z + Math.cos(yaw) * Math.cos(pitch) * distance,
-    )
-    camera.lookAt(x, y, z)
+    if (init) {
+      camera.clearViewOffset()
+      pitch = el
+      az = heading + Math.PI
+      rotation.setFromAxisAngle(axis, az)
+    }
+    if (!drag && !held) {
+      if (delay > 0) delay -= dt
+      else if (view === 0) {
+        az = heading + Math.PI
+        el = T.MathUtils.damp(el, 0.276, 2, dt)
+      }
+    }
+    const wide = view === 4 || view === 1
+    const theta = [az, -0.5, az + 0.94, az, 0][view]
+    const tilt = [el, 0.78, 0.17, el, 1.563][view]
+    desired.setFromAxisAngle(axis, theta)
+    rotation.slerp(desired, init || reduce.matches ? 1 : 1 - Math.exp(-dt * (drag ? 18 : 6.4)))
+    pitch = T.MathUtils.damp(pitch, tilt, drag ? 18 : 7, dt)
+    direction.copy(forward).applyQuaternion(rotation)
+    const y = ground(pos.x, pos.z) + 0.525
+    if (init || Math.hypot(focus.x - pos.x, focus.z - pos.z) > 3.2) focus.set(pos.x, y, pos.z)
+    focus.x = T.MathUtils.damp(focus.x, pos.x, 24, dt)
+    focus.z = T.MathUtils.damp(focus.z, pos.z, 24, dt)
+    focus.y = T.MathUtils.damp(focus.y, y, 8, dt)
+    const dist = [2.55, 8.2, 3.1, 2.76, 18][view] * range * (portrait ? 1.23 : 1)
+    // Only shorten the boom. The mount's vertical gait cycle and ground normals never rotate this frame.
+    let limit = dist
+    if (!wide)
+      for (const [x, z, r] of rider.blocks) {
+        if (r < 0.05) continue // low fence rails are below the sightline
+        const dx = x - focus.x,
+          dz = z - focus.z,
+          along = dx * direction.x + dz * direction.z
+        if (along < 0.4 || along > dist + r || Math.abs(dx * direction.z - dz * direction.x) > r + 0.13)
+          continue
+        if (along * Math.tan(pitch) < Math.max(1, r * 2.1))
+          limit = Math.min(limit, Math.max(dist * 0.76, along - r - 0.15))
+      }
+    boom = init ? limit : T.MathUtils.damp(boom, limit, limit < boom ? 6 : 3.4, dt)
+    camera.fov = portrait ? 53 : 49
+    camera.position.copy(focus).addScaledVector(direction, Math.cos(pitch) * boom)
+    camera.position.y += Math.sin(pitch) * boom
+    camera.lookAt(focus)
     camera.updateProjectionMatrix()
     camera.updateMatrixWorld()
   }
@@ -144,12 +133,16 @@ export function rig(canvas: HTMLCanvasElement, driver: Driver, reduce: MediaQuer
     camera,
     frame,
     reset,
+    toggle() {
+      held = !held
+      delay = 0
+    },
+    get locked() {
+      return held
+    },
     next() {
       view = (view + 1) % views.length
-      if (view === 3) {
-        az = yaw
-        el = pitch
-      }
+      if (view === 3) el = 0.32
     },
     set range(v: number) {
       range = v
@@ -164,7 +157,7 @@ export function rig(canvas: HTMLCanvasElement, driver: Driver, reduce: MediaQuer
       return skip
     },
     dispose() {
-      window.removeEventListener('pointermove', move)
+      canvas.removeEventListener('pointermove', move)
       canvas.removeEventListener('wheel', wheel)
       canvas.removeEventListener('pointerdown', down)
       canvas.removeEventListener('lostpointercapture', up)

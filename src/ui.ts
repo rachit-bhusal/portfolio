@@ -19,27 +19,21 @@ export const nav = (ids = sections) =>
   ids.map((s) => `<a href="/${s}" data-page="${s}">${name(s)}</a>`).join('')
 export const file = (academic = true) => '/cv/Rachit-Bhusal-' + (academic ? 'Academic-CV' : 'Resume')
 const badge = `<button class="atlas-link" data-action="map">${icon('map', 21)}<span>World map</span><kbd>M</kbd></button>`
-const titles = [
-  'Software Engineer',
-  'AI Researcher',
-  'Computer Vision Developer',
-  'Graduate Research Assistant',
-]
 const letters = (text: string, offset = 0) =>
   [...text].map((l, i) => `<i style="--n:${i + offset}">${l}</i>`).join('')
 const signature = `<svg class="signature" aria-label="Rachit Bhusal" viewBox="0 0 250 76"><path fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" d="M9 48Q34 8 39 12L18 63Q35 21 58 22C81 26 42 44 28 40Q57 65 70 59M53 49Q68 27 62 43T75 38Q59 52 79 44Q93 34 91 38T80 48Q91 50 106 18L90 47Q105 31 100 44T112 38Q106 56 124 36L132 22Q110 64 141 39M108 29L139 27M114 30l2 -3M127 52Q160 8 168 16Q158 32 144 57Q166 6 187 20Q197 30 162 36C213 30 162 65 149 50M178 44Q192 14 196 14L181 47Q195 33 191 44Q198 49 207 35Q193 57 214 37Q222 39 204 52Q229 32 219 46T241 20Q222 61 248 39M15 70Q97 49 235 61"/></svg>`
-const brand = `<a href="/" class="brand"><img src="/mark.svg" alt="" width="46" height="36">Rachit Bhusal</a>`
+const brand = '<a href="/" class="brand" aria-label="Rachit Bhusal home"><span>RB</span></a>'
 export function header(flat = false) {
   return `<header>${brand}${flat ? '<nav>' + nav(['about', 'experience', 'research', 'leadership', 'contact']) + '</nav>' : dock()}<div class="tools">${flat ? '' : btn('audio', 'Enable sound', 'mute')}<a class="pill navy mode" href="${flat ? '/' : '/recruiter'}">${icon(flat ? 'compass' : 'briefcase', 17)}${flat ? 'Explore 3D' : 'Recruiter Mode'}</a>${btn('menu', 'Open navigation')}</div></header>`
 }
 export const home = () => `<div class="home">${header()}
 <main class="welcome"><div class="intro"><button data-page="namaste" title="Find the momo stop" class="hello"><span></span>Namaste, I’m ${pennant}</button>
-<h1 aria-label="Rachit Bhusal"><span class="glyphs">${letters('RACHIT')}</span> <br><span class="glyphs">${letters('BHUSAL', 6)}<em>.</em></span></h1><div class="role carousel" aria-label="${titles.join(', ')}">${titles.map((t, i) => `<span style="--i:${i}">${t}</span>`).join('')}</div><p class="location">${icon('location', 18)} ${profile.location}</p>
-<div class="actions"><button class="pill primary" data-action="explore">${icon('compass', 21)}Explore My World</button><a class="pill secondary" data-page="cv" href="/cv">${icon('file', 18)}View CV</a></div></div>
+<h1 aria-label="Rachit Bhusal"><span class="glyphs">${letters('RACHIT')}</span> <br><span class="glyphs">${letters('BHUSAL', 6)}</span></h1><div class="role">Software Engineer &amp; AI Researcher</div><p class="tagline">From the Himalayas to the American Heartland.</p>
+<div class="actions"><button class="pill primary" data-action="explore">${icon('compass', 21)}Explore on Horseback</button><a class="pill secondary" data-page="cv" href="/cv">${icon('file', 18)}View CV</a></div></div>
 <div id="stage" role="region" aria-label="Interactive miniature of Nepal, Arkansas and New York"><canvas aria-hidden="true"></canvas>
 ${places.map((p) => `<button hidden class="pin" data-go="${p.id}" aria-label="Travel to ${p.name}"><span>${icon(p.icon, 20)}</span><b>${p.name}</b></button>`).join('')}
-<div class="loading" role="status"><progress aria-label="Building island" max="3" value="1"></progress>Assembling the island…</div></div></main>
-<footer>${badge}<div class="hint">${icon('location', 16)} Pick a landmark to drive there</div>
+<div class="loading" role="status"><progress aria-label="Preparing scene" max="3" value="1"></progress>Preparing the trail…</div></div></main>
+<footer>${badge}<div class="hint">${icon('location', 16)} Russellville, Arkansas</div>
 <div class="options">${btn('sun', 'Change time of day')}${btn('settings', 'World settings')}${btn('expand', 'Toggle fullscreen')}</div></footer>
 ${hud()}</div>`
 export const links = `<div class="social"><a href="mailto:${profile.email}">${profile.email} ${icon('out', 15)}</a><a href="${profile.linkedin}">LinkedIn ${icon('out', 15)}</a><a href="${profile.github}">GitHub ${icon('out', 15)}</a></div>`
@@ -59,12 +53,17 @@ export function content(id: string) {
       return `<div class="journey"><b>Nepal</b><span>✈</span><b>Arkansas</b></div><p>${profile.intro}</p><ol class="timeline"><li><b>2021 · Kathmandu</b>Interactive learning at MeroSiksha and later at OLE Nepal.</li><li><b>2022 · Computing</b>BSc (Honours) through Islington College.</li><li><b>2024 · Web engineering</b>Client websites and experiments at Resolution Digital.</li><li><b>2025 · Russellville</b>Graduate studies and sponsored research at Arkansas Tech.</li><li><b>2026 · New York</b>Presented AquaScan at IEEE UEMCON.</li><li><b>Graduate leadership</b>Vice President of the Graduate Student Council at Arkansas Tech University.</li></ol>${signature}${link('education', 'Education')} ${link('skills', 'Technical skills')}`
     case 'experience':
     case 'education':
-      return (id === 'experience' ? jobs : education)
-        .map(
-          ([title, role, date, desc, tools], i) =>
-            `<details ${i === 0 ? 'open' : ''}><summary><small>${date}</small><strong>${title}</strong>${role}${icon('down', 18)}</summary><p>${desc}</p>${tools ? '<p class="stack">' + tools + '</p>' : ''}</details>`,
-        )
-        .join('')
+      return (
+        (id === 'education'
+          ? `<img src="/atu.webp" class="atu" loading="lazy" width="1260" height="588" alt="Model of Arkansas Tech’s brick academic building and clock cupola"><p>I’m pursuing a Master of Science in Information Technology at Arkansas Tech University. As a Graduate Research Assistant, I work with Dr. Robin Ghosh on computer vision for aquaculture. I’ve also worked in the Office of Research and Sponsored Programs and serve as Vice President of the Graduate Student Council.</p>${link('research', 'Explore the research')} ${link('leadership', 'Student Council')}`
+          : '') +
+        (id === 'experience' ? jobs : education)
+          .map(
+            ([title, role, date, desc, tools], i) =>
+              `<details ${i === 0 ? 'open' : ''}><summary><small>${date}</small><strong>${title}</strong>${role}${icon('down', 18)}</summary><p>${desc}</p>${tools ? '<p class="stack">' + tools + '</p>' : ''}</details>`,
+          )
+          .join('')
+      )
     case 'skills':
       return Object.entries(skills)
         .map(
@@ -82,11 +81,11 @@ export function content(id: string) {
     case 'new-york':
       return `<p class="kicker">New York · IEEE UEMCON 2026</p><h2>From the lab to New York</h2><p>I presented AquaScan in New York. The question behind the work was simple. What could a fish farmer learn from a phone photograph, and how should we explain uncertainty?</p>${link('research/aquascan', 'Try the AquaScan demo')}`
     case 'tea':
-      return '<h2 lang="ne">एक कप चिया?</h2><p>A cup of tea? Take a break on the village road. There’s a cable car above the tunnel and a lookout on the ridge.</p><button class="pill navy" data-go="outlook">Drive to the lookout</button>'
+      return '<h2 lang="ne">एक कप चिया?</h2><p>A cup of tea? Take a break on the village road. There’s a cable car above the tunnel and a lookout on the ridge.</p><button class="pill navy" data-go="outlook">Ride to the lookout</button>'
     case 'outlook':
       return `<p class="kicker">Himalayan Pass</p><h2>From Nepal to Arkansas.</h2><p>My journey started in Kathmandu, building learning tools for students. It continues in Russellville, exploring computer vision with my research team.</p>${signature}${link('about', 'See the timeline')}`
     case 'gym':
-      return '<h2>Always learning. Always building.</h2><p>You found the outdoor gym. Nudge a weight with the car, then try the football across the bridge. Notice how their momentum differs.</p>'
+      return '<h2>Always learning. Always building.</h2><p>You found the outdoor gym. Nudge a weight, then try the football across the bridge. Notice how their momentum differs.</p>'
     case 'guide':
       return guide()
     case 'contact':

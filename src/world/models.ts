@@ -60,23 +60,7 @@ export function house(b: Batch, x: number, z: number, s: number, color: string) 
   b.box(x, 0.37 * s, z + 0.65 * s, 0.39 * s, 0.75 * s, 0.05, timber)
   b.box(x + 0.39 * s, 1.46 * s, z - 0.21 * s, 0.27 * s, 0.62 * s, 0.3 * s, timber)
 }
-export function campus(b: Batch, x: number, z: number) {
-  b.box(x, 0.7, z, 3.65, 1.42, 1.55, '#c46143')
-  b.box(x, 1.45, z, 3.86, 0.19, 1.8, white)
-  b.box(x, 0.14, z + 0.92, 2.19, 0.28, 0.65, white)
-  for (let k = -4; k <= 4; k++) {
-    for (const h of [0.46, 1.07]) b.box(x + k * 0.39, h, z + 0.79, 0.245, 0.42, 0.05, slate)
-    if (Math.abs(k) <= 2) b.tube(x + k * 0.41, 0.89, z + 1.1, 0.08, 1.31, white)
-  }
-  b.box(x, 1.53, z + 0.85, 2.23, 0.16, 0.88, white)
-  b.tri([x - 1.16, 1.6, z + 1.3], [x + 1.16, 1.6, z + 1.3], [x, 2.06, z + 1.3], white)
-  b.tube(x, 1.96, z, 0.56, 1, white, 0.56, 4, pi / 4)
-  b.tube(x, 2.57, z, 0.73, 0.71, slate, 0.03, 4, pi / 4)
-  b.tube(x, 2.17, z + 0.414, 0.22, 0.04, slate, 0.22, 16, 0, 0, pi / 2)
-  b.tube(x, 2.17, z + 0.44, 0.168, 0.03, white, 0.168, 16, 0, 0, pi / 2)
-  b.box(x, 2.21, z + 0.47, 0.03, 0.12, 0.03, slate)
-  b.box(x + 0.05, 2.17, z + 0.47, 0.12, 0.03, 0.03, slate)
-}
+export { campus } from './campus'
 export function lab(b: Batch, x: number, z: number) {
   for (const [y, r, h, c] of [
     [0.12, 1.49, 0.24, white],

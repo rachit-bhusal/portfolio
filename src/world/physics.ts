@@ -2,16 +2,13 @@ import * as C from 'cannon-es'
 import * as T from 'three'
 import { Batch, pi, slate, red, gold, white, timber } from './kit.ts'
 import { ground, incline } from './places.ts'
-import type { Driver } from './drive.ts'
+import type { Rider } from './ride.ts'
 type Kind =
-  | 'cone'
   | 'box'
   | 'crate'
   | 'barrel'
-  | 'sign'
   | 'bin'
   | 'fence'
-  | 'barrier'
   | 'chair'
   | 'table'
   | 'football'
@@ -21,14 +18,11 @@ type Kind =
 const vec = (x: number, y: number, z: number) => new C.Vec3(x, y, z)
 const half = (w: number, h: number, d: number) => new C.Box(vec(w / 2, h / 2, d / 2))
 const specs: Record<Kind, [number, number, number, number]> = {
-  cone: [0.8, 0.22, 0.35, 0.22],
   box: [1.9, 0.44, 0.37, 0.4],
   crate: [5.5, 0.42, 0.42, 0.42],
   barrel: [7, 0.38, 0.55, 0.38],
-  sign: [2, 0.32, 0.68, 0.22],
   bin: [4, 0.34, 0.53, 0.34],
   fence: [4, 0.97, 0.41, 0.15],
-  barrier: [7, 1, 0.43, 0.22],
   chair: [2, 0.38, 0.48, 0.39],
   table: [9, 0.8, 0.51, 0.51],
   football: [0.45, 0.29, 0.29, 0.29],
@@ -56,12 +50,6 @@ function object(k: Kind) {
     body.addShape(half(u, v, l), vec(x, y, z))
   }
   switch (k) {
-    case 'cone':
-      box(0, -0.15, 0, 0.245, 0.04, 0.245, slate)
-      b.tube(0, 0.017, 0, 0.114, 0.316, '#ff5318', 0.016)
-      b.tube(0, 0.039, 0, 0.063, 0.064, white, 0.047)
-      body.addShape(new C.Cylinder(0.018, 0.11, 0.31, 8), vec(0, 0.012, 0))
-      break
     case 'football':
       b.ball(0, 0, 0, 0.15, 0.15, 0.15, white)
       for (let j = 0; j < 6; j++)
@@ -86,13 +74,6 @@ function object(k: Kind) {
       if (k === 'pot') b.ball(0, h * 0.62, 0, 0.21, 0.2, 0.21, '#65a041')
       if (k === 'bin') b.box(0, h / 2, 0, 0.4, 0.06, 0.4, slate)
       break
-    case 'sign':
-      box(0, -0.3, 0, 0.28, 0.07, 0.24, slate)
-      box(0, -0.05, 0, 0.04, 0.46, 0.04, slate)
-      box(0, 0.215, 0, 0.38, 0.22, 0.042, '#287962')
-      b.box(0, 0.22, 0.025, 0.23, 0.035, 0.01, white)
-      b.box(0.09, 0.235, 0.025, 0.072, 0.03, 0.02, white, 0, -0.6)
-      break
     case 'chair':
     case 'table': {
       const y = k === 'chair' ? 0 : h / 2
@@ -104,8 +85,7 @@ function object(k: Kind) {
       break
     }
     case 'fence':
-    case 'barrier':
-      box(0, 0.047, 0, w, 0.18, 0.065, k === 'barrier' ? red : timber)
+      box(0, 0.047, 0, w, 0.18, 0.065, timber)
       for (let j = -2; j < 3; j++) b.box(j * 0.19, 0.05, 0.035, 0.072, 0.182, 0.014, white, 0, 0.35)
       for (const s of [-1, 1]) {
         box(s * 0.38, -0.08, 0, 0.06, 0.24, 0.06, slate)
@@ -135,7 +115,7 @@ function object(k: Kind) {
   }
   return { mesh: b.mesh(), body, h }
 }
-export function physics(scene: T.Scene, driver: Driver) {
+export function physics(scene: T.Object3D, rider: Rider) {
   const world = new C.World({ gravity: vec(0, -13, 0), allowSleep: true })
   world.broadphase = new C.SAPBroadphase(world)
   const road = new C.Material('ground'),
@@ -152,15 +132,15 @@ export function physics(scene: T.Scene, driver: Driver) {
   world.addBody(
     new C.Body({ material: road, shape: half(11, 0.15, 3.5), position: vec(-18, 0.712, 5.45) }),
   )
-  for (const [x, z, r] of driver.blocks)
+  for (const [x, z, r] of rider.blocks)
     if (r > 0.35)
       world.addBody(new C.Body({ position: vec(x, 0.7, z), shape: new C.Cylinder(r, r, 1.4, 10) }))
-  const car = new C.Body({
+  const mount = new C.Body({
     type: C.Body.KINEMATIC,
-    shape: half(0.636, 0.38, 1.405),
+    shape: half(0.255, 0.52, 0.72),
     position: vec(0, -5, 0),
   })
-  world.addBody(car)
+  world.addBody(mount)
   let impact = 0
   const props: { body: C.Body; mesh: T.Mesh; start: C.Vec3; kind: Kind; lost: number }[] = []
   function add(kind: Kind, x: number, z: number, lift = 0) {
@@ -175,21 +155,17 @@ export function physics(scene: T.Scene, driver: Driver) {
     world.addBody(body)
     props.push({ mesh, body, start, kind, lost: 0 })
     body.addEventListener('collide', (e: { body: C.Body; contact: C.ContactEquation }) => {
-      if (e.body !== car) return
+      if (e.body !== mount) return
       impact = Math.max(impact, Math.abs(e.contact.getImpactVelocityAlongNormal()))
-      if (!driver.target) driver.bump(body.mass * 0.008)
+      if (!rider.target) rider.nudge(body.mass)
     })
   }
-  for (const x of [0.73, -0.87, -1.22]) add('cone', x, 4.38 + (x < 0 ? 0.73 : 0))
-  add('box', -0.62, 4.44)
+  add('box', -0.7, 4.91)
   add('football', 4.42, 3.79)
   for (const x of [6.03, 6.49]) add('crate', x, 2.65)
   add('crate', 6.26, 2.65, 0.435)
   add('bin', -6.75, 1.91)
-  add('sign', -5.65, -2.42)
   add('barrel', -6.71, -1.13)
-  add('cone', 10, 0.5)
-  add('barrier', 13.13, 1.14)
   add('pot', 14.6, 2.58)
   add('sculpture', 18, -3.68)
   add('football', 21.82, 2.87)
@@ -216,12 +192,12 @@ export function physics(scene: T.Scene, driver: Driver) {
   const q = new C.Quaternion(),
     v = new C.Vec3()
   function step(dt: number) {
-    const { x, z } = driver.pos
-    car.position.set(x, ground(x, z) + 0.202, z)
-    car.velocity.set(driver.vel.x, 0, driver.vel.z)
-    car.quaternion.setFromEuler(0, driver.angle, 0)
+    const { x, z } = rider.pos
+    mount.position.set(x, ground(x, z) + 0.27 + rider.jump * 0.39, z)
+    mount.velocity.set(rider.vel.x * 0.58, 0, rider.vel.z * 0.58)
+    mount.quaternion.setFromEuler(0, rider.angle, 0)
     // Teleports and steering change a kinematic body's bounds outside Cannon's integrator.
-    car.aabbNeedsUpdate = true
+    mount.aabbNeedsUpdate = true
     for (const { body } of props)
       if (
         body.sleepState === C.Body.SLEEPING &&
@@ -231,19 +207,20 @@ export function physics(scene: T.Scene, driver: Driver) {
         body.wakeUp()
     impact = 0
     // Bound travel per substep to less than the radius of the narrowest rolling object.
-    let relative = car.velocity.length()
+    let relative = mount.velocity.length()
     for (const { body } of props)
       if (body.sleepState !== C.Body.SLEEPING)
-        relative = Math.max(relative, body.velocity.distanceTo(car.velocity))
+        relative = Math.max(relative, body.velocity.distanceTo(mount.velocity))
     const subdivisions = Math.min(6, Math.max(1, Math.ceil((relative * dt) / 0.1)))
     for (let i = 0; i < subdivisions; i++) world.step(dt / subdivisions)
     for (const o of props) {
       const p = o.body.position
+      if (o.body.sleepState === C.Body.SLEEPING && !o.lost) continue
       if (
         Math.hypot(p.x - o.start.x, p.z - o.start.z) > 3.7 ||
         p.y < -0.3 ||
         p.y > 2.5 ||
-        (!driver.clear(p.x, p.z) && Math.hypot(p.x - o.start.x, p.z - o.start.z) > 0.58)
+        (!rider.clear(p.x, p.z) && Math.hypot(p.x - o.start.x, p.z - o.start.z) > 0.58)
       )
         o.lost += dt
       else o.lost = 0
@@ -253,6 +230,7 @@ export function physics(scene: T.Scene, driver: Driver) {
   }
   function sync(f: number) {
     for (const { body, mesh } of props) {
+      if (body.sleepState === C.Body.SLEEPING) continue
       body.previousPosition.lerp(body.position, f, v)
       body.previousQuaternion.slerp(body.quaternion, f, q)
       mesh.position.set(v.x, v.y, v.z)

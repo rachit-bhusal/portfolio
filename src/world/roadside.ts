@@ -1,21 +1,21 @@
 import * as T from 'three'
-import type { Driver } from './drive'
+import type { Rider } from './ride'
 import { ground } from './places'
 import { randomizer } from './kit'
-export function direction(scene: T.Scene) {
+export function direction(scene: T.Object3D) {
   const arrows = new T.InstancedMesh(
-    new T.ConeGeometry(0.118, 0.29, 3),
-    new T.MeshBasicMaterial({ color: '#28faff', side: T.DoubleSide }),
+    new T.ConeGeometry(0.073, 0.153, 3),
+    new T.MeshBasicMaterial({ color: '#ffcd6a', side: T.DoubleSide }),
     160,
   )
   arrows.frustumCulled = false
   scene.add(arrows)
   const d = new T.Object3D()
-  return (drive: Driver, t: number) => {
+  return (ride: Rider, t: number) => {
     arrows.count = 0
-    for (let i = 1; i < drive.path.length && arrows.count < 160; i++) {
-      const a = drive.path[i - 1],
-        b = drive.path[i]
+    for (let i = 1; i < ride.path.length && arrows.count < 160; i++) {
+      const a = ride.path[i - 1],
+        b = ride.path[i]
       const f = (t * 2.36) % 1,
         x = a.x + (b.x - a.x) * f,
         z = a.z + (b.z - a.z) * f
@@ -28,12 +28,12 @@ export function direction(scene: T.Scene) {
   }
 }
 // Small instanced details share their materials and motion clocks.
-export function breeze(scene: T.Scene) {
+export function breeze(scene: T.Object3D) {
   const rand = randomizer(1234),
     pivot = new T.Object3D()
   const grass = new T.InstancedMesh(
     new T.ConeGeometry(0.043, 0.21, 4),
-    new T.MeshLambertMaterial({ color: '#6fa13b' }),
+    new T.MeshLambertMaterial({ color: '#929340' }),
     176,
   )
   const leaves = new T.InstancedMesh(

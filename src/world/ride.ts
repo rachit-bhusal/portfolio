@@ -1,4 +1,15 @@
-import { road, spawn, river, distance, places, stopAt, route, lane, type Point } from './places.ts'
+import {
+  ground,
+  road,
+  spawn,
+  river,
+  distance,
+  places,
+  stopAt,
+  route,
+  lane,
+  type Point,
+} from './places.ts'
 export const angleDiff = (d: number) => Math.atan2(Math.sin(d), Math.cos(d))
 const ease = (v: number, to: number, k: number, dt: number) => v + (to - v) * (1 - Math.exp(-k * dt))
 export const fixedBlocks = [
@@ -33,7 +44,7 @@ export const fixedBlocks = [
   [18.1, -2.36, 0.49],
   [-19.9, 5.86, 0.42],
 ]
-export function driving(trees: number[][]) {
+export function riding(trees: number[][]) {
   const blocks: number[][] = [],
     cells = new Map<number, number[][]>()
   const key = (x: number, z: number) => Math.floor(x / 3) * 32 + Math.floor(z / 3)
@@ -50,7 +61,16 @@ export function driving(trees: number[][]) {
         }
     }
   }
-  addObstacles([...fixedBlocks, ...trees])
+  // Sample both rails along the same irregular trail edge as the rendered fence.
+  const fence: number[][] = []
+  for (const zone of [-1, 1])
+    for (let i = 3; i <= 30; i++) {
+      const a = (i * Math.PI) / 72,
+        w = 1.24 * (0.91 + 0.048 * Math.sin(14 * a) + 0.047 * Math.cos(23 * a)),
+        p = road(a, zone)
+      fence.push([p.x + w * Math.sin(a), p.z + w * Math.cos(a), 0.046])
+    }
+  addObstacles([...fixedBlocks, ...trees, ...fence])
   const pos = road(spawn),
     vel = { x: 0, z: 0 },
     pad = { x: 0, z: 0 }
@@ -59,16 +79,21 @@ export function driving(trees: number[][]) {
     target = '',
     path: Point[] = [],
     speed = 0,
-    slip = 0,
-    steering = 0,
-    brake = false,
-    impact = 0,
-    drift = false,
-    roll = 0
+    turnRate = 0,
+    jumpTime = 0,
+    cooldown = 0,
+    landing = 0,
+    blocked = false,
+    distanceRun = 0
   function clear(x: number, z: number) {
     const side = Math.sign(x),
       dx = x - 18 * side
-    if (Math.abs(x) > 7.89 && Math.abs(x) < 11.52) return Math.abs(z) < 0.65
+    if (
+      Math.abs(x) > 7.3 &&
+      Math.abs(x) < 12.3 &&
+      (Math.abs(z) < 1.02 || (Math.abs(x) > 7.89 && Math.abs(x) < 11.52))
+    )
+      return Math.abs(z) < 0.65
     if (Math.abs(z) < 0.67 && Math.abs(x) > 6.65 && Math.abs(x) < 12.9) return true
     if (x < -1.31 && x > -4.7 && z > 2.99 && z < 5.5)
       return Math.abs(z - 4.58 * Math.sqrt(1 - (x / 6.92) ** 2)) < 0.71
@@ -91,16 +116,16 @@ export function driving(trees: number[][]) {
   }
   function stop() {
     keys.clear()
-    pad.x = pad.z = vel.x = vel.z = speed = steering = slip = impact = 0
+    pad.x = pad.z = vel.x = vel.z = speed = turnRate = jumpTime = cooldown = landing = 0
+    blocked = false
     path = []
     target = ''
-    brake = drift = false
   }
   function reset() {
     stop()
     Object.assign(pos, road(spawn))
     angle = -1.24
-    roll = 0
+    distanceRun = 0
   }
   function go(id: string, quick = false) {
     const p = places.find((p) => p.id === id)
@@ -138,74 +163,81 @@ export function driving(trees: number[][]) {
   }
   const pressed = (key: string, alt: string) => Number(keys.has(key) || keys.has(alt))
   function tick(dt: number) {
-    impact = 0
-    const turn = pressed('a', 'arrowleft') - pressed('d', 'arrowright') - pad.x
-    const hand = keys.has(' ')
-    const throttle = hand
-      ? 0
-      : Math.max(-1, Math.min(1, pressed('w', 'arrowup') - pressed('s', 'arrowdown') - pad.z))
-    if (turn || throttle || hand) {
-      path = []
+    const turn = Math.max(
+      -1,
+      Math.min(1, pressed('a', 'arrowleft') - pressed('d', 'arrowright') - pad.x),
+    )
+    const throttle = Math.max(
+      -1,
+      Math.min(1, pressed('w', 'arrowup') - pressed('s', 'arrowdown') - pad.z),
+    )
+    const leap = keys.has(' ')
+    if (turn || throttle || leap) {
+      path.length = 0
       target = ''
     }
+    cooldown = Math.max(0, cooldown - dt)
+    landing = Math.max(0, landing - dt * 4.8)
+    if (leap) {
+      keys.delete(' ')
+      if (!cooldown) {
+        jumpTime = 0.74
+        cooldown = 1.1
+      }
+    }
+    if (jumpTime) {
+      jumpTime = Math.max(0, jumpTime - dt)
+      if (!jumpTime) landing = 1
+    }
+    let desired = throttle > 0 ? throttle * (keys.has('shift') ? 4.84 : 2.53) : throttle * 0.56
+    let rate = turn * (2.32 - 0.21 * Math.abs(speed))
     if (path.length) {
-      while (path.length && distance(pos, path[0]) < 0.054) path.shift()
+      while (path.length && distance(pos, path[0]) < (path.length === 1 ? 0.083 : 0.24)) path.shift()
       if (!path.length) {
         const result = target
         stop()
         return result
       }
-      const next = path[0],
-        ahead = path[Math.min(1, path.length - 1)]
-      const yaw = angleDiff(Math.atan2(ahead.x - pos.x, ahead.z - pos.z) - angle)
-      angle += Math.max(-4.2 * dt, Math.min(4.2 * dt, yaw * dt * 13))
-      steering = ease(steering, Math.max(-0.45, Math.min(0.45, yaw)), 11, dt)
-      const desired = Math.min(5.2, 0.65 + path.length * 0.56) * Math.max(0.025, Math.cos(yaw))
-      brake = desired < speed - 0.25
-      speed = ease(speed, desired, brake ? 9 : 4, dt)
-      const f = Math.min(speed / distance(pos, next), 1 / dt)
-      vel.x = (next.x - pos.x) * f
-      vel.z = (next.z - pos.z) * f
-      pos.x += vel.x * dt
-      pos.z += vel.z * dt
+      const next = path.length > 1 && distance(pos, path[0]) < 0.35 ? path[1] : path[0]
+      const yaw = angleDiff(Math.atan2(next.x - pos.x, next.z - pos.z) - angle)
+      rate = Math.max(-3.3, Math.min(3.3, yaw * 14))
+      desired = Math.min(3.82, 0.21 + path.length * 0.51) * Math.max(0, Math.cos(yaw))
+      if (Math.abs(yaw) > 0.9) speed *= Math.exp(-17 * dt)
+    }
+    turnRate = ease(turnRate, rate, path.length ? 26 : 10, dt)
+    const nextAngle = angle + turnRate * dt * (jumpTime ? 0.35 : 1)
+    const sn = Math.sin(nextAngle),
+      cs = Math.cos(nextAngle)
+    const rise =
+      ground(pos.x + sn * 0.32, pos.z + cs * 0.32) - ground(pos.x - sn * 0.32, pos.z - cs * 0.32)
+    if (desired > 0) desired *= 1 - Math.max(0, Math.min(0.28, rise))
+    const k = Math.abs(desired) < Math.abs(speed) || speed * desired < 0 ? 6 : path.length ? 5 : 2.15
+    speed = ease(speed, desired, k, dt)
+    if (Math.abs(speed) < 0.016 && !desired) speed = 0
+    const x = pos.x + sn * speed * dt,
+      z = pos.z + cs * speed * dt
+    const valid = (u: number, v: number) =>
+      clear(u, v) && clear(u + 0.354 * sn, v + 0.354 * cs) && clear(u - 0.253 * sn, v - 0.253 * cs)
+    blocked = false
+    if (valid(x, z)) {
+      angle = nextAngle
+      pos.x = x
+      pos.z = z
     } else {
-      const v = Math.abs(speed)
-      brake = hand || speed * throttle < -0.08
-      steering = ease(steering, turn * (0.63 - 0.31 * Math.min(v / 7, 1)), 12, dt)
-      if (throttle) speed += dt * throttle * (brake ? 11 : throttle > 0 ? 5.9 : 3.7)
-      speed *= Math.exp(-dt * (hand ? 2.55 : throttle ? 0.32 + 0.05 * v : 1.56))
-      speed = Math.max(-3.45, Math.min(8.3, speed))
-      if (!throttle && Math.abs(speed) < 0.035) speed = 0
-      const yaw = ((speed * Math.tan(steering)) / 0.84) * (hand ? 1.68 : 1)
-      angle += yaw * dt
-      slip = ease(slip, -yaw * v * (hand ? 0.42 : 0.063), hand ? 3 : 8, dt)
-      drift = v > 1.75 && (hand || Math.abs(slip) > 0.81)
-      const s = Math.sin(angle),
-        c = Math.cos(angle)
-      vel.x = s * speed + c * slip
-      vel.z = c * speed - s * slip
-      const x = pos.x + vel.x * dt,
-        z = pos.z + vel.z * dt
-      const valid = (u: number, w: number) => [-0.32, 0, 0.32].every((k) => clear(u + k * s, w + k * c))
-      if (valid(x, z)) {
+      blocked = true
+      if (
+        valid(pos.x, pos.z) ||
+        !clear(pos.x + Math.sin(angle) * 0.354, pos.z + Math.cos(angle) * 0.354)
+      )
+        angle = nextAngle
+      if (clear(x, z) && (!valid(pos.x, pos.z) || speed < 0)) {
         pos.x = x
         pos.z = z
-      } else {
-        impact = v
-        slip = 0
-        if (valid(x, pos.z)) {
-          pos.x = x
-          speed *= 0.85
-        } else if (valid(pos.x, z)) {
-          pos.z = z
-          speed *= 0.85
-        } else if (!valid(pos.x, pos.z) && clear(x, z)) {
-          pos.x = x
-          pos.z = z
-        } else speed *= -0.2
-      }
+      } else speed = 0
     }
-    roll += (speed * dt) / 0.147
+    distanceRun += speed * dt
+    vel.x = speed * Math.sin(angle)
+    vel.z = speed * Math.cos(angle)
     return ''
   }
   return {
@@ -232,27 +264,41 @@ export function driving(trees: number[][]) {
     get speed() {
       return speed
     },
-    get steering() {
-      return steering
+    get turnRate() {
+      return turnRate
     },
-    get brake() {
-      return brake
+    get progress() {
+      return distanceRun
     },
-    get drift() {
-      return drift
+    get landing() {
+      return landing
     },
-    get roll() {
-      return roll
+    get jump() {
+      return 4 * (jumpTime / 0.74) * (1 - jumpTime / 0.74)
     },
-    get impact() {
-      return impact
+    get blocked() {
+      return blocked
+    },
+    get gait() {
+      const v = Math.abs(speed)
+      return jumpTime
+        ? 'Jump'
+        : v < 0.04 && Math.abs(turnRate) < 0.18
+          ? 'Rest'
+          : v < 1
+            ? 'Walk'
+            : v < 1.96
+              ? 'Trot'
+              : v < 3.35
+                ? 'Canter'
+                : 'Gallop'
     },
     get remaining() {
       return path.reduce((n, p, i) => n + distance(i ? path[i - 1] : pos, p), 0)
     },
-    bump(amount: number) {
-      speed *= Math.max(0.38, 1 - amount)
+    nudge(mass: number) {
+      if (!target) speed *= 1 - Math.min(0.24, mass * 0.008)
     },
   }
 }
-export type Driver = ReturnType<typeof driving>
+export type Rider = ReturnType<typeof riding>

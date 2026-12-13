@@ -83,11 +83,11 @@ try {
   console.log('Rendered frames per second', await sample(p))
   await click(a('explore'))
   await p.waitForTimeout(1300)
-  const pos = () => p.locator('#map .car-arrow').getAttribute('transform')
+  const pos = () => p.locator('#map .trail-marker').getAttribute('transform')
   const old = await pos()
-  await shot('driving')
+  await shot('riding')
   await axe(p)
-  console.log('Chase FPS', await sample(p))
+  console.log('Trail FPS', await sample(p))
   await p.keyboard.down('ArrowUp')
   await p.keyboard.down('ArrowLeft')
   await p.waitForTimeout(480)
@@ -100,14 +100,18 @@ try {
   await p.keyboard.down('s')
   await p.waitForTimeout(350)
   await p.keyboard.up('s')
-  assert.equal(await p.locator('#gear').textContent(), 'R')
+  assert.equal(await p.locator('#pace').textContent(), 'Walk')
   await click(a('reset'))
-  for (const name of ['Isometric', 'Cinematic', 'Orbit', 'Top down', 'Chase']) {
+  for (const name of ['Isometric', 'Cinematic', 'Orbit', 'Top down', 'Trail']) {
     await p.keyboard.press('c')
     await p.waitForFunction((name) => document.querySelector('#view').textContent === name, name)
   }
-  await p.keyboard.press('l')
-  await p.waitForFunction(() => document.querySelector('#lights').textContent === 'Lights on')
+  await p.keyboard.press('v')
+  await p.waitForSelector('[data-action=lock][aria-pressed=true]')
+  await p.keyboard.press('v')
+  await p.keyboard.press('Space')
+  await p.waitForFunction(() => document.querySelector('#pace').textContent === 'Jump')
+  await p.keyboard.press('r')
   await click('.dock [data-go=leadership]')
   await p.waitForFunction(
     () => document.querySelector('#map polyline').getAttribute('points')?.length > 10,
@@ -151,7 +155,7 @@ try {
     assert.equal(await p.locator('#selected h3').textContent(), place.name)
     await click('#selected [data-fast="' + place.id + '"]')
     if (place.id === 'home') {
-      await p.waitForSelector('body:not(.driving)')
+      await p.waitForSelector('body:not(.riding)')
       break
     }
     await p.waitForSelector('dialog[open]:not(.mapview)')
@@ -285,13 +289,13 @@ try {
       type,
       touchPoints: x ? [{ x, y: stick.y + (type === 'touchMove' ? 8 : 57) }] : [],
     })
-  const start = await m.locator('#map .car-arrow').getAttribute('transform')
+  const start = await m.locator('#map .trail-marker').getAttribute('transform')
   await touch('touchStart', stick.x + 55)
   await touch('touchMove', stick.x + 100)
   await m.waitForTimeout(580)
   await touch('touchEnd')
-  assert.notEqual(await m.locator('#map .car-arrow').getAttribute('transform'), start)
-  await shot('mobile-driving', m)
+  assert.notEqual(await m.locator('#map .trail-marker').getAttribute('transform'), start)
+  await shot('mobile-riding', m)
   await m.tap('#map')
   await shot('mobile-map', m)
   await m.tap('.stops [data-pin=leadership]')
@@ -319,9 +323,10 @@ try {
   await m.emulateMedia({ reducedMotion: 'reduce' })
   await m.goto(base)
   await m.waitForSelector('#stage.ready')
-  await m.tap('.pin[data-go=about]')
+  await m.tap('[data-action=menu]')
+  await m.tap('dialog [data-go=about]')
   await m.waitForSelector('dialog[open]')
-  assert(!(await m.locator('body.driving').count()))
+  assert(!(await m.locator('body.riding').count()))
   const noGL = await browser.newPage()
   await noGL.addInitScript(() => {
     const fn = HTMLCanvasElement.prototype.getContext
@@ -330,7 +335,11 @@ try {
     }
   })
   await noGL.goto(base)
-  await noGL.waitForSelector('.still')
+  await noGL.waitForFunction(() => document.querySelector('.still')?.naturalWidth > 0)
+  await noGL.setViewportSize({ width: 390, height: 844 })
+  await noGL.waitForFunction(() =>
+    document.querySelector('.still')?.currentSrc.endsWith('trail-mobile.webp'),
+  )
   assert(await noGL.locator('.still').evaluate((i) => i.naturalWidth > 0))
   await noGL.click(a('explore'))
   await noGL.waitForSelector('.flat')
