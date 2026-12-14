@@ -34,12 +34,21 @@ try {
   })
   await p.addInitScript(() => {
     const c = CanvasRenderingContext2D.prototype
-    for (const k of ['ellipse', 'moveTo']) {
-      const draw = c[k]
-      c[k] = function (...args) {
-        if (this.canvas.id === 'lasso' && (k === 'moveTo' || args[2] > 6)) window[k] = args
-        return draw.apply(this, args)
-      }
+    // Record the back arc, the chain from the hand and the foreground arc separately.
+    const move = c.moveTo,
+      curve = c.bezierCurveTo,
+      clear = c.clearRect
+    c.clearRect = function (...args) {
+      if (this.canvas.id === 'lasso') window.paths = []
+      return clear.apply(this, args)
+    }
+    c.moveTo = function (...args) {
+      if (this.canvas.id === 'lasso') window.paths.push([args])
+      return move.apply(this, args)
+    }
+    c.bezierCurveTo = function (...args) {
+      if (this.canvas.id === 'lasso') window.paths.at(-1).push(args.slice(4))
+      return curve.apply(this, args)
     }
     const start = AudioBufferSourceNode.prototype.start
     window.swishes = 0
@@ -75,18 +84,33 @@ try {
     )
     await wait(285)
     const report = await b.evaluate((el) => {
-      const b = el.querySelector('span').getBoundingClientRect(),
-        [x, y, rx, ry] = window.ellipse
-      return [
-        Math.abs(x - b.x - b.width / 2),
-        Math.abs(y - b.y - b.height / 2),
-        rx * 2 - b.width,
-        ry * 2 - b.height,
-        window.moveTo,
-      ]
+      const [back, line, front] = window.paths
+      const arc = back.concat(front)
+      const b = el.querySelector('span').getBoundingClientRect()
+      const xs = arc.map((a) => a[0]),
+        ys = arc.map((a) => a[1])
+      const dx = (Math.max(...xs) + Math.min(...xs) - b.left - b.right) * 0.5
+      const dy = (Math.max(...ys) + Math.min(...ys) - b.top - b.bottom) * 0.5
+      const transform = new DOMMatrix(getComputedStyle(el.querySelector('span')).transform)
+      return {
+        dx,
+        dy,
+        offset: Math.hypot(transform.m41, transform.m42),
+        width: Math.max(...xs) - Math.min(...xs) - b.width,
+        height: Math.max(...ys) - Math.min(...ys) - b.height,
+        origin: line[0],
+        knot: front.some(([x, y]) => Math.hypot(x - line.at(-1)[0], y - line.at(-1)[1]) < 0.01),
+      }
     })
     assert(
-      report[0] < 4 && report[1] < 4 && report[2] > 0 && report[3] > 0 && report[4][1] > 90,
+      Math.abs(report.dx) < 4 &&
+        Math.abs(report.dy) < 4 &&
+        report.width > 0 &&
+        report.height > 0 &&
+        report.origin[1] > 90 &&
+        report.offset > 5 &&
+        report.offset < 10 &&
+        report.knot,
       JSON.stringify(report),
     )
     if (i === 4) await save('lasso-research')
@@ -101,6 +125,9 @@ try {
   await p.click('[data-action=audio]')
   await wait(600)
   await p.waitForSelector('#lasso[hidden]', { state: 'attached' })
+  assert(
+    await nav.evaluateAll((buttons) => buttons.every((b) => !b.querySelector('span').style.transform)),
+  )
   console.log('All 9 text centers, rapid retarget, mute, swish and release OK')
   const env = '[data-action=environment]'
   await p.click(env)

@@ -34,7 +34,30 @@ else if (!app.children.length || (!isHome && app.querySelector('.home')))
       ? path
       : '404',
   )
+const brand = $<HTMLAnchorElement>('header .brand')
+let helloTimer = 0
+brand.addEventListener('click', (e) => {
+  if (!isHome || e.metaKey || e.ctrlKey) return
+  e.preventDefault()
+  world?.explore(false)
+  brand.classList.add('hello-hat')
+  clearTimeout(helloTimer)
+  helloTimer = window.setTimeout(() => brand.classList.remove('hello-hat'), 1450)
+})
 const stage = $('#stage')
+if (isHome) {
+  const tools = $('header .tools'),
+    options = $('.options'),
+    env = $('[data-action=environment]')
+  function arrange() {
+    if (innerWidth > 1180 && !document.body.classList.contains('riding')) {
+      if (env.parentElement !== tools) tools.insertBefore(env, tools.querySelector('.mode'))
+    } else if (env.parentElement !== options) options.prepend(env)
+  }
+  arrange()
+  window.addEventListener('resize', arrange)
+  new MutationObserver(arrange).observe(document.body, { attributes: true, attributeFilter: ['class'] })
+}
 const environment = isHome ? climateUI(panel, (state) => world?.lighting(state)) : undefined
 function fallback() {
   failed = true

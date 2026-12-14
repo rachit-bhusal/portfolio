@@ -146,7 +146,7 @@ export function mount() {
     )
     bones[tip].rotation.set(0.14 * Math.cos(time * 3) + 0.068 * v, 0, 0.24 * Math.sin(time * 2.43))
     for (let i = 0; i < locks.length; i++)
-      bones[locks[i]].rotation.x = 0.06 * Math.sin(time * 4 + i * 0.42) + 0.07 * v
+      bones[locks[i]].rotation.x = 0.093 * Math.sin(time * 3.5 + i * 0.42) + 0.14 * v
     for (let i = 0; i < 2; i++) {
       bones[rig.nostrils[i]].scale.y = 1 + call * 0.42 + v * 0.043 + 0.094 * Math.sin(time * 3.7)
       bones[ears[i]].rotation.x = call * -0.49 + 0.31 * Math.max(0, Math.cos(time * 3.81 + i)) ** 18
@@ -171,8 +171,15 @@ export function mount() {
     bones[person.torso].rotation.x += graze * 0.16 - call * 0.082 + 0.25 * jump + stop + 0.066 * land
     bones[person.torso].rotation.z = -turn * 0.052
     bones[person.face].rotation.y =
-      look + turn * 0.123 + 0.08 * Math.sin(time * 0.92) + (portrait ? 0.29 : 0)
+      look + turn * 0.123 + 0.08 * Math.sin(time * 0.92) + (portrait ? 0.54 : 0)
     bones[person.face].rotation.x += 0.026 * Math.sin(time * 1.71)
+    bones[person.curls].rotation.set(
+      0.048 * Math.sin(time * 2.4) + 0.16 * v,
+      0.059 * Math.sin(time * 2.12),
+      0.035 * Math.sin(time * 3),
+    )
+    bones[person.scalp].scale.y = 0.79
+    mesh.geometry.setDrawRange(0, portrait ? Infinity : mesh.geometry.userData.baseCount)
     const scale = portrait ? 1 : unit
     mesh.scale.setScalar(scale)
     mesh.rotation.y = yaw

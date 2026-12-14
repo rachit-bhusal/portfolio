@@ -1,3 +1,4 @@
+import { hemp } from './hemp'
 import * as T from 'three'
 import type { mount } from './motion'
 import type { countryside } from './sound'
@@ -11,6 +12,7 @@ const tau = Math.PI * 2
 // Solve a two-link chain in torso space. The pole keeps the elbow outside the vest.
 function throwingArm({ bones, person }: ReturnType<typeof mount>['rig']) {
   const [a, b, c] = person.arms[0].map((i) => bones[i])
+  const shoulderY = a.position.y
   const upper = b.position.clone(),
     lower = c.position.clone(),
     u = upper.length(),
@@ -25,12 +27,13 @@ function throwingArm({ bones, person }: ReturnType<typeof mount>['rig']) {
     goal = new T.Vector3()
   return {
     hand: c,
-    pose(x: number, y: number, z: number, strength: number, wrist: number) {
+    pose(x: number, y: number, z: number, strength: number, wrist: number, lift = 0) {
+      a.position.y = shoulderY + lift
       a.quaternion.identity()
       b.quaternion.identity()
       c.quaternion.identity()
       if (strength < 0.001) return
-      axis.set(x + 0.207, y - 2.109, z - 0.01)
+      axis.set(x + 0.207, y - 2.109 - lift, z - 0.01)
       const d = T.MathUtils.clamp(axis.length(), 0.092, u + v - 0.002)
       axis.normalize()
       const along = (d * d + u * u - v * v) / (2 * d)
@@ -62,289 +65,339 @@ export function lasso(
     hat = bones[person.brim],
     chest = bones[person.torso]
   const nav = document.querySelector<HTMLElement>('.home header .dock')!
+  const signal = new AbortController(),
+    opts = { signal: signal.signal }
   const canvas = document.createElement('canvas')
   canvas.id = 'lasso'
   canvas.ariaHidden = 'true'
   canvas.hidden = true
   document.body.append(canvas)
-  const g = canvas.getContext('2d')!,
+  const line = hemp(canvas),
     point = new T.Vector3(),
     tip = new T.Vector3()
-  let target: Button | null = null,
-    label: HTMLElement | null = null,
-    held = 0,
-    flight = 0,
-    raise = 0,
-    phase = 0,
-    spin = 0,
-    click = 0,
-    catchTime = 0
-  let cast = 0,
-    x = 0,
-    y = 0,
-    rx = 0,
-    ry = 0,
-    tilt = 0,
-    prevWidth = 0,
-    prevHeight = 0,
-    leave = 0,
-    aim = 0
-  let idle = 0,
-    gesture = 0,
-    age = 0,
-    next = 2.1,
-    gestureAt = 8,
-    elapsed = 0
-  const hatY = hat.position.y
-  const events = new AbortController()
-  const opts = { signal: events.signal }
-  function release() {
-    target?.classList.remove('caught')
-    if (label) label.style.translate = ''
-    target = null
-    label = null
-    leave = 0
-  }
-  function select(button: Button) {
-    if (reduced.matches || button === target) {
-      leave = 0
-      return
-    }
-    release()
-    target = button
-    label = button.querySelector('span')
-    catchTime = leave = 0
-    if (held < 0.01) audio.rope('draw')
-  }
-  nav.querySelectorAll<Button>('button').forEach((button) => {
+  const scalp = bones[person.scalp],
+    smile = bones[person.smile]
+  const seat = horse.rig.rest[person.torso],
+    hatRest = hat.position.clone()
+  const labels = Array.from(nav.querySelectorAll<Button>('button')).map((button) => {
+    const label = button.querySelector('span')!
+    const item = { button, label, pull: 0, velocity: 0, dx: 0, dy: 0 }
     button.addEventListener(
       'pointerenter',
       (e) => {
-        if (e.pointerType !== 'touch') select(button)
+        if (e.pointerType !== 'touch') select(item)
       },
       opts,
     )
     button.addEventListener(
       'pointerleave',
       () => {
-        if (target === button) leave = 0.065
+        if (target === item) leave = 0.054
       },
       opts,
     )
     button.addEventListener(
       'focus',
       () => {
-        if (button.matches(':focus-visible')) select(button)
+        if (button.matches(':focus-visible')) select(item)
       },
       opts,
     )
     button.addEventListener(
       'blur',
       () => {
-        if (target === button) leave = 0.065
+        if (target === item) leave = 0.045
       },
       opts,
     )
     button.addEventListener(
       'click',
       (e) => {
-        if (e instanceof PointerEvent && e.pointerType === 'touch') return
-        select(button)
-        click = 0.34
+        if (
+          reduced.matches ||
+          signal.signal.aborted ||
+          (e instanceof PointerEvent && e.pointerType === 'touch')
+        )
+          return
         audio.rope('snap')
       },
       opts,
     )
+    return item
   })
-  window.addEventListener('blur', release, opts)
-  function stroke() {
-    g.lineCap = 'round'
-    g.lineJoin = 'round'
-    g.strokeStyle = 'rgba(52,26,9,.78)'
-    g.lineWidth = 4.3
-    g.stroke()
-    g.strokeStyle = '#d89b53'
-    g.lineWidth = 3
-    g.stroke()
-    g.setLineDash([1.3, 3])
-    g.strokeStyle = '#ffdfa0'
-    g.lineWidth = 2
-    g.stroke()
-    g.setLineDash([])
+  type Item = (typeof labels)[number]
+  let target: Item | null = null
+  let age = 0,
+    greeting = true,
+    hatLift = 0,
+    grip = 0,
+    smiling = 0
+  let clock = 0,
+    next = 4.4,
+    rest = 0,
+    trick = 0,
+    variation = 0,
+    leave = 0
+  let phase = 0,
+    spin = 0,
+    raise = 0,
+    cast = 0,
+    catchAge = 0,
+    aim = 0
+  let x = 0,
+    y = 0,
+    rx = 0,
+    ry = 0
+  function drop() {
+    target?.button.classList.remove('caught')
+    target = null
+    leave = 0
   }
-  function frame(
-    camera: T.Camera,
-    dt: number,
-    home: boolean,
-    summer: number,
-    rain: number,
-    wind: number,
-  ) {
-    elapsed += dt
-    const moving = !reduced.matches
-    if (!moving || (target && !target.offsetWidth)) release()
-    click = Math.max(0, click - dt)
-    if (leave > 0 && (leave -= dt) <= 0 && !click) release()
-    if (leave < 0 && !click) release()
-    if (!home || target || !moving) {
-      if (idle > 0) next = 17 + 10 * Math.random()
-      idle = 0
-      age = 0
-      gestureAt = 4
-      gesture = 0
-    } else {
-      idle += dt
-      if (idle >= next) {
-        next = idle + 16 + Math.random() * 13
-        gesture = 1
-        age = 0
-        gestureAt = idle + 6
-        audio.rope('draw')
-      } else if (idle >= gestureAt && next - idle > 2.6) {
-        age = 0
-        gestureAt = idle + 3 + Math.random() * 3
-        gesture = summer + rain > 0.4 && Math.random() < 0.68 ? 2 : 2 + Math.floor(Math.random() * 4)
-      }
-      age += dt
+  function select(item: Item) {
+    if (reduced.matches) return
+    leave = 0
+    if (item === target) return
+    drop()
+    target = item
+    greeting = false
+    trick = 0
+    rest = 0
+    next = 14
+    catchAge = 0
+    if (raise < 0.05) audio.rope('draw')
+  }
+  function release() {
+    drop()
+    audio.stopRope()
+    bones[person.coil].scale.set(1, 1, 1)
+    greeting = false
+    for (const item of labels) {
+      item.pull = item.velocity = 0
+      item.label.style.transform = ''
+      for (const el of item.label.children) (el as HTMLElement).style.transform = ''
     }
-    const trick = gesture === 1 && age < 3.95
-    const wave = ease(age / 0.48) * ease((2.4 - age) / 0.58)
-    const adjust = gesture === 2 ? wave : trick ? ease(age / 0.36) * ease((1 - age) / 0.4) : 0
-    const pat = gesture === 3 ? wave : 0,
-      glance = gesture >= 4 ? wave : 0
-    const casting = !!target || (trick && age > 0.57)
-    const old = held
-    held = clamp(held + dt * (target ? 3.25 : -2.62))
-    if (target) catchTime += dt
-    if (!target) cast = clamp(cast - dt / 0.386)
-    else if (catchTime > 0.265 || cast > 0) cast = clamp(cast + dt / 0.395)
-    flight = ease(cast)
-    const tug = click > 0 ? Math.sin((Math.PI * click) / 0.34) : 0
-    raise = T.MathUtils.damp(raise, casting ? 1 : 0, casting ? 13 : 9, dt)
-    spin = T.MathUtils.damp(spin, casting ? (1 - flight) * 12 : 0, 5, dt)
+    trick = raise = hatLift = grip = smiling = cast = spin = aim = 0
+    hat.position.copy(hatRest)
+    hat.rotation.set(0, 0, 0)
+    smile.scale.set(1, 1, 1)
+    arm.pose(0, 0, 0, 0, 0)
+    line.reset()
+  }
+  window.addEventListener('blur', release, opts)
+  window.addEventListener(
+    'keydown',
+    (e) => {
+      if (e.key === 'Escape') release()
+    },
+    opts,
+  )
+  window.addEventListener(
+    'pointerdown',
+    () => {
+      if (greeting) greeting = false
+    },
+    opts,
+  )
+  function frame(camera: T.Camera, dt: number, summer: number, rain: number, wind: number) {
+    if (reduced.matches) {
+      if (greeting || !canvas.hidden) release()
+      return
+    }
+    clock += dt
+    if ((leave > 0 && (leave -= dt) <= 0) || (target && !target.button.offsetWidth)) drop()
+    if (!target) rest += dt
+    if (!target && rest >= next) {
+      trick = 1
+      rest = 0
+      next = 17 + Math.random() * 10
+      variation = Math.random()
+      audio.rope('draw')
+    }
+    if (trick && rest > 4.36) trick = 0
+    if (rest > 8 && rest < 8.1 && !trick && !greeting) {
+      greeting = true
+      age = 0
+      rest = 8.2
+    }
+    // Only one gesture controls the wrist. Seat the hat before a queued cast.
+    if (greeting) {
+      age += dt
+      if (age >= 2.82) greeting = false
+    }
+    const gesture = greeting ? ease(age / 0.49) * ease((2.81 - age) / 0.48) : 0
+    if (greeting) {
+      grip = ease((age - 0.18) / 0.58) * ease((2.75 - age) / 0.63)
+      hatLift = ease((age - 0.78) / 0.51) * ease((2.12 - age) / 0.48)
+      smiling = ease((age - 0.65) / 0.56) * ease((2.67 - age) / 0.59)
+    } else {
+      hatLift = Math.max(0, hatLift - dt * 8)
+      if (hatLift === 0) grip = Math.max(0, grip - dt * 6.7)
+      smiling = Math.max(0, smiling - dt * 4)
+    }
+    const ready = grip < 0.04 && !greeting
+    const casting = ready && (!!target || trick === 1)
+    if (target && ready) catchAge += dt
+    if (target && catchAge >= 0.295 && catchAge - dt < 0.295) audio.rope('throw')
+    if (!target && cast === 1) audio.rope('return')
+    if (!target) cast = clamp(cast - dt / 0.49)
+    else if (ready && (cast > 0 || catchAge > 0.295)) cast = clamp(cast + dt / 0.431)
+    const flight = ease(cast)
+    const tight = target ? ease((catchAge - 0.69) / 0.21) * flight : 0
+    if (tight > 0.07 && target && !target.button.classList.contains('caught')) {
+      target.button.classList.add('caught')
+      audio.rope('catch')
+    }
+    raise = T.MathUtils.damp(raise, casting ? 1 : 0, casting ? 13 : 7.4, dt)
+    bones[person.coil].scale.set(1, 1 - 0.33 * raise, 1 - 0.16 * raise)
+    spin = T.MathUtils.damp(
+      spin,
+      casting ? (1 - flight) * (target ? 13 : 7.2 + variation * 4) : 0,
+      6,
+      dt,
+    )
     const prev = phase
     phase += dt * spin
     if (spin > 2 && Math.floor(phase / tau) !== Math.floor(prev / tau)) audio.rope('spin', spin / 12)
-    if (target && catchTime >= 0.265 && catchTime - dt < 0.265) audio.rope('throw')
-    if (!target && old > 0 && old >= 1 - dt * 2.62 && held < 1 - dt * 2.62) audio.rope('return')
-    const bound = label?.getBoundingClientRect()
     const w = innerWidth,
       h = innerHeight
-    const dx = bound ? bound.x + bound.width / 2 - w * 0.68 : 0
+    const bound = target?.button.getBoundingClientRect()
+    const direction = bound ? (bound.left + bound.width * 0.5) / w - 0.63 : 0
     aim = T.MathUtils.damp(
       aim,
-      target ? Math.max(-0.48, Math.min(0.77, (dx / w) * 1.4 + 0.34)) : 0,
-      10,
+      bound ? T.MathUtils.clamp(0.38 + direction * 1.84, -0.56, 0.94) : 0,
+      8,
       dt,
     )
-    head.rotation.y += aim + glance * (gesture === 4 ? -0.55 : 0.42)
-    head.rotation.x -= 0.29 * raise + 0.12 * adjust + 0.1 * glance
-    chest.rotation.z += 0.077 * raise
-    chest.rotation.x += 0.22 * pat - 0.08 * summer * wave * (gesture === 5 ? 1 : 0) - 0.076 * tug
-    hat.position.y = hatY + adjust * (0.023 + 0.061 * summer)
-    hat.rotation.x += adjust * 0.145
-    const reach = flight * (1 - 0.26 * tug)
-    const px = -0.36 + 0.079 * Math.sin(phase) * (1 - reach) + 0.13 * reach,
-      py = 2.566 + 0.029 * Math.cos(phase) - 0.181 * reach,
-      pz = 0.105 + 0.086 * Math.cos(phase) + 0.292 * reach
-    const blend = Math.max(adjust, pat)
-    arm.pose(
-      T.MathUtils.lerp(px, pat ? -0.139 : -0.098 + 0.085 * Math.sin(age * 3) * summer, blend),
-      T.MathUtils.lerp(
-        py,
-        pat ? 1.91 + 0.037 * Math.sin(age * 10) : 2.49 - 0.082 * (rain + summer),
-        blend,
-      ),
-      T.MathUtils.lerp(pz, pat ? 0.619 : 0.203, blend),
-      Math.max(raise, blend),
-      0.38 * Math.sin(phase),
-    )
-    if (!moving || (raise < 0.018 && !target)) {
-      if (!canvas.hidden) canvas.hidden = true
-      if (canvas.dataset.state !== 'rest') canvas.dataset.state = 'rest'
-      return
+    head.rotation.y += aim + gesture * 0.389
+    head.rotation.x += -0.32 * raise + 0.145 * ease((age - 1.14) / 0.32) * hatLift
+    smile.scale.set(1 + 0.09 * smiling, 1 + 0.52 * smiling, 1)
+    chest.rotation.z += 0.086 * raise - 0.028 * grip
+    chest.rotation.x += 0.033 * grip - 0.066 * raise + 0.02 * raise * Math.sin(phase)
+    hat.position.copy(hatRest)
+    hat.position.y += hatLift * 0.158
+    hat.position.z += hatLift * 0.042
+    hat.position.x -= hatLift * 0.019
+    hat.rotation.x -= hatLift * 0.224
+    hat.rotation.z = -hatLift * 0.111
+    scalp.scale.y = 0.79 + 0.19 * hatLift
+    if (grip > 0.001) {
+      hat.localToWorld(point.set(-0.18, 0.023, 0.178))
+      chest.worldToLocal(point).add(seat)
+      arm.pose(point.x, point.y, point.z, grip, -0.26, hatLift * 0.117)
+    } else {
+      const swing = 1 - flight
+      const wipe =
+        summer + rain > 0.4 && rest > 12 && rest < 14
+          ? ease((rest - 12) / 0.65) * ease((14 - rest) / 0.64)
+          : 0
+      const pat = rest > 14.5 && rest < 16.5 ? ease((rest - 14.5) / 0.5) * ease((16.5 - rest) / 0.56) : 0
+      const a = wipe + pat
+      arm.pose(
+        T.MathUtils.lerp(
+          -0.358 + 0.11 * Math.sin(phase) * swing + 0.13 * flight,
+          pat ? -0.117 : -0.112 + 0.064 * Math.sin(rest * 5),
+          a,
+        ),
+        T.MathUtils.lerp(
+          2.571 + 0.054 * Math.cos(phase) * swing - 0.189 * flight,
+          pat ? 1.85 + 0.037 * Math.sin(rest * 9) : 2.423,
+          a,
+        ),
+        T.MathUtils.lerp(
+          0.114 + 0.118 * Math.cos(phase) * swing + 0.334 * flight,
+          pat ? 0.603 : 0.207,
+          a,
+        ),
+        Math.max(raise, a),
+        0.48 * Math.sin(phase),
+      )
     }
-    // Keep the desktop idle overlay above the saddle. The riding dock is at the bottom.
-    const sheet = home && w > 980 ? Math.ceil(h * 0.59) : h
-    if (w !== prevWidth || sheet !== prevHeight) {
-      const scale = Math.min(devicePixelRatio, 1.5)
-      canvas.width = w * scale
-      canvas.style.height = sheet + 'px'
-      canvas.height = sheet * scale
-      g.setTransform(scale, 0, 0, scale, 0, 0)
-      prevWidth = w
-      prevHeight = sheet
-    }
-    if (canvas.hidden) canvas.hidden = false
-    arm.hand.getWorldPosition(point).project(camera)
+    arm.hand.localToWorld(point.set(0, 0.004, 0.021)).project(camera)
     const ax = (point.x + 1) * w * 0.5,
       ay = (1 - point.y) * h * 0.5
-    head.localToWorld(tip.set(0, 0.62, 0)).project(camera)
-    const radius = Math.min(w * 0.112, h * 0.18) * (home ? 1 : 0.56)
-    const a = (tip.x + 1) * w * 0.5 + radius * 0.31 * Math.cos(phase),
-      b = Math.max(32, (1 - tip.y) * h * 0.5) + radius * 0.081 * Math.sin(phase)
-
-    if (bound && target && label) {
-      const tight = ease((catchTime - 0.63) / 0.17)
-      if (tight > 0 && !target.classList.contains('caught')) {
-        target.classList.add('caught')
-        audio.rope('catch')
+    for (const item of labels) {
+      const selected = item === target
+      if (!selected && item.pull === 0 && !item.velocity) continue
+      if (selected && bound) {
+        const dx = ax - bound.x - bound.width / 2,
+          dy = ay - bound.y - bound.height / 2
+        const d = Math.max(1, Math.hypot(dx, dy))
+        item.dx = dx / d
+        item.dy = dy / d
       }
-      const d = Math.hypot(ax - bound.left, ay - bound.top) || 1
-      const force =
-        tight * (2 + 3 * Math.sin((catchTime - 0.63) * 20) * Math.exp(-7 * (catchTime - 0.63)) + 7 * tug)
-      label.style.translate =
-        ((ax - bound.left) * force) / d + 'px ' + ((ay - bound.top) * force) / d + 'px'
-      const k = flight < 0.2 ? 1 : 1 - Math.exp(-dt * 24)
-      x += (bound.left + bound.width * 0.5 - x) * k
-      y += (bound.top + bound.height * 0.5 - y) * k
-      rx += (bound.width * 0.62 + 16 - 7 * tight - rx) * k
-      ry += (bound.height * 0.61 + 12 - 6 * tight - ry) * k
+      for (let remain = dt; remain > 0; remain -= 0.01) {
+        const step = Math.min(0.01, remain)
+        item.velocity += (530 * ((selected ? tight : 0) - item.pull) - 29 * item.velocity) * step
+        item.pull += item.velocity * step
+      }
+      if (!selected && Math.abs(item.pull) < 0.001 && Math.abs(item.velocity) < 0.02) {
+        item.pull = item.velocity = 0
+      }
+      const amount = item.pull
+      item.label.style.transform = amount
+        ? 'translate(' +
+          item.dx * amount * 8 +
+          'px,' +
+          item.dy * amount * 8 +
+          'px) rotate(' +
+          item.dx * amount * 3.6 +
+          'deg) scaleX(' +
+          (1 - 0.058 * amount) +
+          ')'
+        : ''
+      for (let j = 0; j < item.label.children.length; j++) {
+        const e = item.label.children[j] as HTMLElement
+        e.style.transform = amount
+          ? 'translateY(' +
+            (0.115 * item.velocity * Math.sin(j * 0.8) + 0.31 * amount * Math.sin(j)) +
+            'px)'
+          : ''
+      }
     }
-    const spread = ease(raise) * ease((raise - 0.06) / 0.62)
-    const cx = T.MathUtils.lerp(ax + (a - ax) * spread, x, flight)
+    canvas.dataset.gesture = hatLift > 0.9 ? 'salute' : greeting ? 'greeting' : casting ? 'rope' : 'idle'
+    if ((raise < 0.016 && !target) || !ready) {
+      if (!canvas.hidden) line.reset()
+      return
+    }
+    if (target) {
+      const b = target.label.getBoundingClientRect()
+      const k = flight < 0.08 ? 1 : 1 - Math.exp(-23 * dt)
+      x += (b.left + b.width * 0.5 - x) * k
+      y += (b.top + b.height * 0.5 - y) * k
+      rx += (b.width * 0.5 + 22 - 15 * tight - rx) * k
+      ry += (b.height * 0.5 + 14 - 12 * tight - ry) * k
+    }
+    head.localToWorld(tip.set(0, 0.665, 0)).project(camera)
+    // Wind down through a final smaller turn at the saddle before hiding the overlay.
+    const recovery = !casting && cast < 0.04 && raise < 0.43
+    const spread = ease((raise - 0.075) / 0.76) * ease(raise)
+    const r = Math.min(w * 0.123, h * 0.172) * spread * (0.91 + 0.15 * variation)
+    const tx = (tip.x + 1) * w * 0.5 + r * (0.266 * Math.cos(phase) - 0.12)
+    const ty = Math.max(48, (1 - tip.y) * h * 0.5) + r * 0.095 * Math.sin(phase)
+    const cx =
+      T.MathUtils.lerp(ax + (tx - ax) * spread, x, flight) +
+      Math.sin(flight * Math.PI) * (x < ax ? -26 : 26)
     const cy =
-      T.MathUtils.lerp(ay + (b - ay) * spread, y, flight) - Math.sin(flight * Math.PI) * h * 0.057
-    const wide = T.MathUtils.lerp(radius * spread * (0.95 + 0.098 * Math.sin(phase)), rx, flight)
-    const high = T.MathUtils.lerp(radius * spread * (0.19 + 0.052 * Math.cos(phase)), ry, flight)
-    tilt = (1 - flight) * (0.134 * Math.cos(phase) + 0.045 * Math.sin(elapsed + wind))
-    const r = Math.atan2((ay - cy) * wide, (ax - cx) * high) - tilt
-    const kx = cx + wide * Math.cos(r) * Math.cos(tilt) - high * Math.sin(r) * Math.sin(tilt)
-    const ky = cy + high * Math.sin(r) * Math.cos(tilt) + wide * Math.cos(r) * Math.sin(tilt)
-    const sag =
-      Math.min(58, Math.hypot(kx - ax, ky - ay) * 0.158) * (1 - 0.6 * flight - 0.3 * tug) +
-      2 * Math.sin(elapsed * 3)
-    g.clearRect(0, 0, w, sheet)
-    g.globalAlpha = clamp(raise * 2)
-    g.beginPath()
-    g.moveTo(ax, ay)
-    g.bezierCurveTo(
-      ax + (kx - ax) * 0.27 + wind * 5,
-      ay + (ky - ay) * 0.24 + sag,
-      ax + (kx - ax) * 0.68,
-      ay + (ky - ay) * 0.77 + sag,
-      kx,
-      ky,
-    )
-    g.ellipse(cx, cy, wide, high, tilt, r, r + tau)
-    stroke()
-    g.fillStyle = '#70421c'
-    g.beginPath()
-    g.ellipse(kx, ky, 5.4, 4.1, r, 0, tau)
-    g.fill()
-    g.fillStyle = '#ffda93'
-    g.fillRect(kx - 2, ky - 2, 4, 2)
-    canvas.dataset.state = target ? (flight > 0.99 ? 'caught' : 'casting') : held ? 'return' : 'swing'
+      T.MathUtils.lerp(ay + (ty - ay) * spread, y, flight) - Math.sin(flight * Math.PI) * h * 0.044
+    const coil = recovery ? Math.sin((raise / 0.43) * Math.PI) * Math.min(26, w * 0.04) : 0
+    const width = coil + T.MathUtils.lerp(r * (0.97 + 0.103 * Math.sin(phase)), rx, flight)
+    const height =
+      coil * 0.79 +
+      T.MathUtils.lerp(r * (0.206 + 0.066 * Math.cos(phase)), ry, flight) +
+      Math.sin(flight * Math.PI) * 16
+    const tilt =
+      (1 - flight) * (0.159 * Math.cos(phase) + 0.057 * Math.sin(clock + wind)) +
+      (target?.dx || 0) * 0.063 * tight
+    line.draw(dt, ax, ay, cx, cy, width, height, tilt, phase, tight, wind, raise, target?.label || null)
+    canvas.dataset.state = target ? (tight > 0.07 ? 'caught' : 'casting') : trick ? 'swing' : 'return'
   }
   return {
     frame,
-    release() {
-      release()
-      canvas.hidden = true
-    },
+    release,
     dispose() {
-      events.abort()
+      signal.abort()
       release()
+      canvas.width = canvas.height = 0
       canvas.remove()
     },
   }

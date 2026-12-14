@@ -1,8 +1,8 @@
 import { skin, type Ring } from './skin.ts'
 import { horseman } from './rider.ts'
-const bay = '#64341f',
+const bay = '#5c2e1f',
   dark = '#321d1b',
-  mane = '#1e1718',
+  mane = '#151419',
   hide = '#512719',
   gold = '#d3a451',
   leather = '#341d14'
@@ -35,7 +35,15 @@ export function quarterHorse() {
       [0, 1.25, 0.831, 0.01, 0.01],
     ],
     'z',
-    20,
+    36,
+    0,
+    (p, _a, _i, c) => {
+      const { z, y } = p
+      const flank = Math.exp(-((z + 0.38) ** 2 / 0.025 + (y - 1.09) ** 2 / 0.039))
+      const ridge = Math.sin(14 * z + 4 * y) ** 2
+      p.x *= 1 - 0.074 * flank + 0.014 * ridge
+      c.multiplyScalar(0.77 + 0.24 * Math.min(1, (y - 0.79) * 2) + 0.07 * ridge - 0.17 * flank)
+    },
   )
   // Curved crest, narrowing throatlatch, broad cheek and tapered face.
   rings(
@@ -45,14 +53,20 @@ export function quarterHorse() {
       [0, 1.126, 0.553, 0.184, 0.23, root, 0.93],
       [0, 1.346, 0.595, 0.252, 0.324, root, 0.68],
       [0, 1.49, 0.637, 0.219, 0.308, root, 0.34],
-      [0, 1.63, 0.707, 0.18, 0.269],
-      [0, 1.762, 0.77, 0.149, 0.223],
+      [0, 1.63, 0.707, 0.196, 0.281],
+      [0, 1.762, 0.77, 0.162, 0.241],
       [0, 1.892, 0.854, 0.126, 0.182, head, 0.23],
       [0, 1.981, 0.934, 0.107, 0.116, head, 0.58],
       [0, 2.018, 0.988, 0.018, 0.025, head, 0.85],
     ],
     'y',
-    18,
+    32,
+    0,
+    (p, a, _k, c) => {
+      const ridge = Math.cos(a * 3 + p.y * 4)
+      p.x *= 1 + 0.038 * ridge
+      c.multiplyScalar(0.95 + 0.095 * ridge + 0.075 * Math.sin(a))
+    },
   )
   tube(
     head,
@@ -62,11 +76,11 @@ export function quarterHorse() {
       [0, 1.888, 1.008, 0.158, 0.166],
       [0, 1.827, 1.108, 0.152, 0.168],
       [0, 1.764, 1.213, 0.127, 0.117],
-      [0, 1.666, 1.333, 0.097, 0.103],
+      [0, 1.666, 1.333, 0.095, 0.108],
       [0, 1.567, 1.427, 0.105, 0.091],
       [0, 1.51, 1.46, 0.065, 0.05],
     ],
-    16,
+    24,
   )
   oval(head, hide, [0, 1.735, 1.136], [0.132, 0.099, 0.227], 0.55)
   oval(head, dark, [0, 1.57, 1.423], [0.111, 0.094, 0.133], 0.58)
@@ -86,6 +100,22 @@ export function quarterHorse() {
     8,
   )
   for (const s of [-1, 1]) {
+    // Long tapered forelock dropping from the brow band.
+    for (let j = 0; j < 4; j++) {
+      const x = s * (0.012 + j * 0.012)
+      tube(
+        head,
+        j % 2 ? mane : '#251f1f',
+        [
+          [x, 2.033, 1.044, 0.021, 0.025],
+          [x, 2.024, 1.129, 0.023, 0.022],
+          [x + 0.008, 1.994, 1.179, 0.018, 0.014],
+          [x + 0.015, 1.966, 1.221, 0.009, 0.008],
+          [x + 0.011, 1.944 + 0.008 * j, 1.249, 0.001, 0.001],
+        ],
+        7,
+      )
+    }
     const ear = bone('Ear' + s, [s * 0.09, 1.984, 0.962], head)
     ears.push(ear)
     tube(ear, hide, [
@@ -104,7 +134,7 @@ export function quarterHorse() {
     const nose = bone('Nostril' + s, [s * 0.084, 1.585, 1.482], head)
     nostrils.push(nose)
     oval(nose, '#55332b', [s * 0.081, 1.585, 1.479], [0.024, 0.033, 0.048], -0.41, s * 0.34)
-    oval(nose, '#170e11', [s * 0.084, 1.585, 1.482], [0.019, 0.024, 0.041], -0.41, s * 0.34)
+    oval(nose, '#170e11', [s * 0.093, 1.585, 1.492], [0.018, 0.023, 0.038], -0.41, s * 0.34)
     cord(head, '#3d2118', 0.009, [
       [s * 0.141, 1.882, 1.143],
       [s * 0.15, 1.91, 1.178],
@@ -137,6 +167,56 @@ export function quarterHorse() {
     oval(head, leather, [s * 0.127, 1.558, 1.394], [0.007, 0.023, 0.023])
     oval(root, bay, [s * 0.175, 1.19, 0.5], [0.143, 0.329, 0.245], -0.21)
     oval(root, bay, [s * 0.188, 1.202, -0.642], [0.151, 0.313, 0.274], -0.34)
+    sk.finishDetail(() => {
+      // A tapered lid, wet lower rim, rounded brow and recessed nose leather.
+      cord(head, '#321c17', 0.006, [
+        [s * 0.151, 1.877, 1.149],
+        [s * 0.158, 1.866, 1.177],
+        [s * 0.149, 1.873, 1.211],
+      ])
+      cord(head, '#89503a', 0.007, [
+        [s * 0.144, 1.903, 1.14],
+        [s * 0.149, 1.917, 1.175],
+        [s * 0.129, 1.906, 1.22],
+      ])
+      cord(nose, '#744132', 0.005, [
+        [s * 0.097, 1.562, 1.51],
+        [s * 0.11, 1.592, 1.493],
+        [s * 0.107, 1.606, 1.491],
+        [s * 0.089, 1.613, 1.51],
+      ])
+      cord(head, '#ab6837', 0.004, [
+        [s * 0.155, 1.944, 1.049],
+        [s * 0.165, 1.838, 1.121],
+        [s * 0.16, 1.764, 1.19],
+        [s * 0.122, 1.582, 1.386],
+      ])
+      for (let j = 0; j < 9; j++)
+        oval(
+          head,
+          gold,
+          [s * (0.161 - 0.003 * j), 1.803 - j * 0.023, 1.154 + j * 0.023],
+          [0.0045, 0.004, 0.004],
+          0,
+          0,
+          5,
+        )
+      cord(head, gold, 0.006, [
+        [s * 0.17, 1.798, 1.174],
+        [s * 0.17, 1.817, 1.15],
+        [s * 0.17, 1.793, 1.129],
+        [s * 0.17, 1.772, 1.155],
+        [s * 0.17, 1.798, 1.174],
+      ])
+      cord(head, leather, 0.01, [
+        [s * 0.144, 1.945, 1.022],
+        [s * 0.168, 1.786, 0.984],
+        [s * 0.149, 1.694, 1.055],
+        [s * 0.073, 1.636, 1.099],
+        [0, 1.624, 1.102],
+      ])
+      // Keep the scapula under the girth. Blend its lower end into the moving arm.
+    })
     for (const front of [false, true]) {
       const x = s * 0.177,
         z = front ? 0.522 : -0.605
@@ -204,25 +284,62 @@ export function quarterHorse() {
         'y',
         12,
       )
+      sk.finishDetail(() => {
+        tube(
+          upper,
+          front ? '#60321f' : '#5c2e1e',
+          [
+            [s * 0.249, 1.41, z - 0.069, 0.032, 0.058, root, 0.92],
+            [s * 0.263, 1.224, z, 0.088, front ? 0.158 : 0.195, root, 0.76],
+            [s * 0.247, 1.063, z + 0.051, 0.088, 0.138, root, 0.41],
+            [s * 0.206, 0.926, z + 0.02, 0.065, 0.09, root, 0.14],
+            [x, 0.8, z - 0.009, 0.02, 0.038],
+          ],
+          15,
+        )
+        // Tendon below the knee, coronet and a narrow horn ridge.
+        tube(
+          lower,
+          '#40221e',
+          [
+            [x + s * 0.02, jointY, jointZ - 0.022, 0.024, 0.03],
+            [x + s * 0.019, jointY - 0.119, jointZ - 0.036, 0.012, 0.019],
+            [x + s * 0.016, 0.32, z - (front ? 0.043 : 0.098), 0.013, 0.017],
+            [x + s * 0.02, 0.187, z - 0.026, 0.021, 0.024, foot, 0.3],
+          ],
+          9,
+        )
+        rings(
+          foot,
+          '#46312a',
+          [
+            [x, 0.071, z + 0.06, 0.059, 0.074],
+            [x, 0.084, z + 0.055, 0.058, 0.067],
+            [x, 0.093, z + 0.052, 0.051, 0.062],
+          ],
+          'y',
+          18,
+        )
+      })
       legs.push({ upper, lower, foot, front, s, x, y, z, jointY, jointZ })
     }
   }
-  const locks = []
+  const locks: number[] = []
   for (let i = 0; i < 12; i++) {
     const u = i / 11,
       z = 0.317 + 0.562 * u,
-      y = 1.54 + 0.5 * u
+      y = 1.527 + 0.47 * u
     const lock = bone('Mane' + i, [0, y, z], neck)
     locks.push(lock)
     tube(
       lock,
-      i % 2 ? mane : '#271b1b',
+      i % 2 ? mane : '#211d20',
       [
         [0, y - 0.085, z + 0.13, 0.056, 0.08, neck, 1],
         [0, y + 0.037, z + 0.076, 0.068, 0.081, neck, 0.83],
-        [-0.064, y + 0.012, z - 0.004, 0.063, 0.078, neck, 0.54],
-        [-0.122, y - 0.12, z - 0.091, 0.044, 0.069],
-        [-0.146, y - 0.196, z - 0.11, 0.003, 0.012],
+        [0.064, y + 0.012, z - 0.004, 0.063, 0.078, neck, 0.54],
+        [0.122, y - 0.12, z - 0.091, 0.044, 0.069],
+        [0.146, y - 0.196, z - 0.11, 0.003, 0.012],
       ],
       7,
     )
@@ -232,7 +349,7 @@ export function quarterHorse() {
     const x = (i - 3) * 0.024
     tube(
       tail,
-      i % 2 ? mane : '#271a18',
+      i % 2 ? mane : '#211d20',
       [
         [x * 0.49, 1.431, -0.817, 0.046, 0.058, root, 0.4],
         [x, 1.377, -1, 0.053, 0.093],
@@ -259,13 +376,50 @@ export function quarterHorse() {
         6,
       )
   }
+  sk.finishDetail(() => {
+    // Stagger the hair tips and carry the root weights over the crest.
+    for (let i = 0; i < 48; i++) {
+      const u = i / 47,
+        z = 0.337 + 0.534 * u,
+        y = 1.53 + 0.466 * u,
+        f = Math.sin(i * 71),
+        g = Math.cos(i * 13)
+      const strand = [mane, '#2e2522', '#1b181a', '#362928'][i % 4]
+      const side = i % 7 === 0 ? -1 : 1
+      const x = side * (0.145 + 0.071 * (1 - u))
+      tube(
+        locks[Math.round(u * 11)],
+        strand,
+        [
+          [0, y - 0.062, z + 0.082, 0.015, 0.018, neck, 1],
+          [side * 0.026, y + 0.069 + f * 0.018, z + 0.047, 0.015, 0.022, neck, 0.74],
+          [side * 0.086, y + 0.043 + g * 0.023, z - 0.033, 0.017, 0.024, neck, 0.32],
+          [x * 0.86, y - 0.047, z - 0.076 + g * 0.035, 0.012, 0.02],
+          [x, y - 0.138 + f * 0.06, z - 0.105 + f * 0.035, 0.009, 0.015],
+          [x * 1.07, y - 0.227 + f * 0.06, z - 0.164 + g * 0.04, 0.001, 0.001],
+        ],
+        5,
+      )
+      const dx = 0.126 * f
+      tube(
+        tail,
+        strand,
+        [
+          [dx * 0.29, 1.445, -0.835, 0.018, 0.018, root, 0.58],
+          [dx * 0.67, 1.393, -1.022, 0.024, 0.029],
+          [dx, 1.188, -1.138 + 0.086 * g, 0.023, 0.021, tip, 0.24],
+          [dx * 1.13, 0.9, -1.198 + 0.119 * g, 0.021, 0.017, tip, 0.62],
+          [dx, 0.644, -1.232 + 0.122 * g, 0.016, 0.018, tip, 0.94],
+          [dx * 1.19, 0.41, -1.26 + 0.097 * g, 0.01, 0.012, tip, 1],
+          [dx + 0.082 * g, 0.22 + 0.114 * f, -1.34 + 0.101 * g, 0.001, 0.002, tip, 1],
+        ],
+        5,
+      )
+    }
+  }, 7)
   const person = horseman(sk, root, head)
   const mesh = sk.finish()
   const pos = mesh.geometry.attributes.position
-  for (let i = 0; i < pos.count; i++) {
-    if (pos.getY(i) > 2.46 && pos.getY(i) < 2.502 && Math.abs(pos.getX(i)) > 0.125)
-      pos.setY(i, pos.getY(i) + 0.059 * (pos.getX(i) / 0.25) ** 4)
-  }
   const colors = mesh.geometry.attributes.color
   for (let i = 0; i < pos.count; i++) {
     const y = pos.getY(i),

@@ -12,6 +12,18 @@ export function skin() {
     fabric: number[] = [],
     weights: number[] = [],
     joints: number[] = []
+  // Extras follow the base index range. Switching detail needs no second mesh or skeleton.
+  const fine: number[] = []
+  let fabricId = -1
+  function finishDetail(fn: () => void, material = -1) {
+    const start = indices.length
+    const old = fabricId
+    fabricId = material
+    fn()
+    fabricId = old
+    const group = indices.splice(start)
+    for (const j of group) fine.push(j)
+  }
   function bone(name: string, p: V, parent = -1) {
     const b = new T.Bone(),
       v = vec(p)
@@ -29,26 +41,42 @@ export function skin() {
     const kind = bones[id].name
     const sleeve = kind.startsWith('Shoulder') || kind.startsWith('Elbow')
     fabric.push(
-      sleeve
-        ? 1
-        : kind.startsWith('Wrist') && c.r > 0.3
-          ? 2
-          : kind === 'Hat' && p.y > 2.38 && c.r > 0.3
-            ? 3
-            : kind === 'Brim'
-              ? 4
-              : kind === 'Rider' && c.r < 0.16
-                ? 5
-                : kind === 'Barrel' && Math.abs(p.x) > 0.36 && p.y < 1.16
-                  ? 6
-                  : 0,
+      fabricId >= 0
+        ? fabricId
+        : kind.startsWith('Hair') || kind.startsWith('Mane') || kind === 'Switch' || kind === 'Dock'
+          ? 7
+          : c.g > 0.29 && c.r > 0.5 && c.b < 0.19
+            ? 8
+            : kind.startsWith('Finger')
+              ? 2
+              : sleeve
+                ? 1
+                : kind.startsWith('Wrist') && c.r > 0.3
+                  ? 2
+                  : kind === 'Hat' && p.y > 2.38 && c.r > 0.3
+                    ? 3
+                    : kind === 'Brim'
+                      ? 4
+                      : kind === 'Rider' && c.r < 0.16
+                        ? 5
+                        : kind === 'Barrel' && Math.abs(p.x) > 0.36 && p.y < 1.16
+                          ? 6
+                          : 0,
     )
     positions.push(p.x, p.y, p.z)
     colors.push(c.r, c.g, c.b)
     weights.push(1 - mix, mix, 0, 0)
     joints.push(id, secondary, 0, 0)
   }
-  function rings(id: number, color: string, rows: Ring[], axis = 'y', n = 12, angle = 0) {
+  function rings(
+    id: number,
+    color: string,
+    rows: Ring[],
+    axis = 'y',
+    n = 12,
+    angle = 0,
+    shape?: (p: T.Vector3, a: number, k: number, c: T.Color) => void,
+  ) {
     const c = new T.Color(color),
       origin = positions.length / 3
     for (let k = 0; k < rows.length; k++) {
@@ -62,6 +90,7 @@ export function skin() {
         p.x += x
         p.y += y
         p.z += z
+        if (shape) shape(p, r, k, c.set(color))
         vertex(p, c, id, j, w)
         const h = origin + k * n + i,
           l = origin + k * n + ((i + 1) % n)
@@ -130,7 +159,10 @@ export function skin() {
     geo.setAttribute('skinIndex', new T.Uint16BufferAttribute(joints, 4))
     geo.setAttribute('skinWeight', new T.Float32BufferAttribute(weights, 4))
     geo.setAttribute('fabric', new T.Uint8BufferAttribute(fabric, 1))
-    geo.setIndex(indices)
+    geo.userData.baseCount = indices.length
+    geo.setIndex(indices.concat(fine))
+    // The typed GPU attributes are now independent of the construction scratch arrays.
+    for (const array of [positions, indices, colors, fabric, weights, joints, fine]) array.length = 0
     geo.computeVertexNormals()
     const mesh = new T.SkinnedMesh(
       geo,
@@ -143,6 +175,6 @@ export function skin() {
     mesh.castShadow = mesh.receiveShadow = true
     return mesh
   }
-  return { bones, bone, rest, rings, oval, tube, cord, finish }
+  return { bones, bone, rest, rings, oval, tube, cord, finish, finishDetail }
 }
 export type Skin = ReturnType<typeof skin>

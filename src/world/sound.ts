@@ -81,6 +81,7 @@ export function countryside() {
     osc.connect(amp).connect(master)
     osc.start(now)
     osc.stop(now + duration + 0.02)
+    return osc
   }
   let lastRope = -1
   function noiseHit(freq: number, dur: number, level: number, pan = 0, delay = 0) {
@@ -100,19 +101,28 @@ export function countryside() {
     gain.gain.exponentialRampToValueAtTime(0.00001, t + dur)
     src.connect(filter).connect(gain).connect(p).connect(master)
     src.start(t, Math.random() * 0.42, dur)
+    return src
+  }
+  const throws = new Set<AudioScheduledSourceNode>()
+  function keep(node?: AudioScheduledSourceNode) {
+    if (!node) return
+    throws.add(node)
+    node.onended = () => throws.delete(node)
   }
   function rope(event: string, power = 1) {
     if (!ctx || ctx.state !== 'running' || (ctx.currentTime - lastRope < 0.094 && event !== 'snap'))
       return
     lastRope = ctx.currentTime
     const hard = event === 'snap' || event === 'catch'
-    noiseHit(
-      hard ? 3500 : event === 'spin' ? 1470 : 2400,
-      hard ? 0.129 : 0.34,
-      power * (event === 'snap' ? 0.235 : 0.129),
-      event === 'return' ? 0.43 : -0.22,
+    keep(
+      noiseHit(
+        hard ? 3500 : event === 'spin' ? 1470 : 2400,
+        hard ? 0.129 : 0.34,
+        power * (event === 'snap' ? 0.235 : 0.129),
+        event === 'return' ? 0.43 : -0.22,
+      ),
     )
-    if (hard || event === 'draw') play(hard ? 290 : 202, hard ? 101 : 118, 0.031, 0.16, 'triangle')
+    if (hard || event === 'draw') keep(play(hard ? 290 : 202, hard ? 101 : 118, 0.031, 0.16, 'triangle'))
   }
   function sound(x: number, z: number, v: number) {
     if (document.hidden) call?.pause()
@@ -177,6 +187,10 @@ export function countryside() {
       call?.pause()
     },
     rope,
+    stopRope() {
+      for (const node of throws) node.stop()
+      throws.clear()
+    },
     thunder(delay: number) {
       noiseHit(134, 1.48, 0.42, -0.52, delay)
     },

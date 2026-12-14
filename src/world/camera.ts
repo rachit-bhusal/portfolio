@@ -79,10 +79,10 @@ export function rig(canvas: HTMLCanvasElement, rider: Rider, reduce: MediaQueryL
       camera.position.set(
         0,
         narrow ? 1.68 : 1.55,
-        narrow ? Math.max(8.05, 5.1 / (w / h)) : Math.max(6.85, 10.35 / (w / h)),
+        narrow ? Math.max(8.05, 5.1 / (w / h)) : Math.max(6.76, 10.16 / (w / h)),
       )
       camera.lookAt(0, 1.39, 0)
-      camera.setViewOffset(w, h, narrow ? 0 : -w * 0.183, narrow ? -h * 0.149 : 0, w, h)
+      camera.setViewOffset(w, h, narrow ? 0 : -w * 0.183, narrow ? -h * 0.149 : -h * 0.031, w, h)
       camera.updateMatrixWorld()
       return
     }

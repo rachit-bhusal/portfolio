@@ -63,7 +63,7 @@ export function dock() {
     mainIds
       .map((id, i) => {
         const p = places.find((a) => a.id === id)!
-        return `<button style="--order:${i}" data-go="${id}" title="Ride to ${titleFor(id)}">${icon(p.icon, 18)}<span>${titleFor(id)}</span></button>`
+        return `<button style="--order:${i}" data-go="${id}" aria-label="${titleFor(id)}">${icon(p.icon, 18)}<span>${[...titleFor(id)].map((c) => '<i>' + c + '</i>').join('')}</span></button>`
       })
       .join('') +
     '</nav>'

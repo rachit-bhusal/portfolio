@@ -62,7 +62,7 @@ try {
   await wait(650)
   await p.click('[data-action=explore]')
   await wait(2750)
-  await p.waitForSelector('#lasso[hidden]', { state: 'attached', timeout: 2000 })
+  await p.waitForSelector('#lasso', { state: 'detached', timeout: 2000 })
   await shot('meadow')
   await go('education')
   await shot('campus')

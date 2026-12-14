@@ -1,3 +1,4 @@
+import { hatMark } from './brand.ts'
 import { pennant } from './pennant.ts'
 import { profile, studies, jobs, skills, education, type Study } from './profile.ts'
 import { places } from './world/places.ts'
@@ -22,7 +23,7 @@ const badge = `<button class="atlas-link" data-action="map">${icon('map', 21)}<s
 const letters = (text: string, offset = 0) =>
   [...text].map((l, i) => `<i style="--n:${i + offset}">${l}</i>`).join('')
 const signature = `<svg class="signature" aria-label="Rachit Bhusal" viewBox="0 0 250 76"><path fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" d="M9 48Q34 8 39 12L18 63Q35 21 58 22C81 26 42 44 28 40Q57 65 70 59M53 49Q68 27 62 43T75 38Q59 52 79 44Q93 34 91 38T80 48Q91 50 106 18L90 47Q105 31 100 44T112 38Q106 56 124 36L132 22Q110 64 141 39M108 29L139 27M114 30l2 -3M127 52Q160 8 168 16Q158 32 144 57Q166 6 187 20Q197 30 162 36C213 30 162 65 149 50M178 44Q192 14 196 14L181 47Q195 33 191 44Q198 49 207 35Q193 57 214 37Q222 39 204 52Q229 32 219 46T241 20Q222 61 248 39M15 70Q97 49 235 61"/></svg>`
-const brand = '<a href="/" class="brand" aria-label="Rachit Bhusal home"><span>RB</span></a>'
+const brand = `<a href="/" class="brand" aria-label="Rachit Bhusal home">${hatMark}<em aria-hidden="true">Howdy, y'all!</em></a>`
 export function header(flat = false) {
   return `<header>${brand}${flat ? '<nav>' + nav(['about', 'experience', 'research', 'leadership', 'contact']) + '</nav>' : dock()}<div class="tools">${flat ? '' : btn('audio', 'Enable sound', 'mute')}<a class="pill navy mode" href="${flat ? '/' : '/recruiter'}">${icon(flat ? 'compass' : 'briefcase', 17)}${flat ? 'Explore 3D' : 'Recruiter Mode'}</a>${btn('menu', 'Open navigation')}</div></header>`
 }
@@ -32,7 +33,7 @@ export const home = () => `<div class="home">${header()}
 <div class="actions"><button class="pill primary" data-action="explore">${icon('compass', 21)}Explore on Horseback</button><a class="pill secondary" data-page="cv" href="/cv">${icon('file', 18)}View CV</a></div></div>
 <div id="stage" role="region" aria-label="Interactive miniature of Nepal, Arkansas and New York"><canvas aria-hidden="true"></canvas>
 ${places.map((p) => `<button hidden class="pin" data-go="${p.id}" aria-label="Travel to ${p.name}"><span>${icon(p.icon, 20)}</span><b>${p.name}</b></button>`).join('')}
-<div class="loading" role="status"><progress aria-label="Preparing scene" max="3" value="1"></progress>Preparing the trail…</div></div></main>
+<div class="loading" role="status">${hatMark}<progress aria-label="Preparing scene" max="3" value="1"></progress>Preparing the trail…</div></div></main>
 <footer>${badge}<div class="hint">${icon('location', 16)} Russellville, Arkansas</div>
 <div class="options">${btn('environment', 'Season, weather and time', 'leaf')}${btn('sun', 'Change time of day')}${btn('settings', 'World settings')}${btn('expand', 'Toggle fullscreen')}</div></footer>
 ${hud()}</div>`

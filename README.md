@@ -2,7 +2,9 @@
 
 From the Himalayas to the American Heartland. Ride through Rachit’s Nepal, Arkansas and New York story, or read his work and research directly in Recruiter Mode.
 
-![Explore Mode](docs/desktop.png)
+![Rachit lifting his hat](docs/greeting.png)
+
+[Explore the portrait, brand and riding previews](docs/TESTING.md)
 
 ## Run locally
 
@@ -25,7 +27,7 @@ With the preview running on port 4173, run `npm test` in another terminal. The s
 
 ## Explore
 
-Hover a destination or focus it with the keyboard to see the rider throw the lasso. Click at any point to travel. The rider also swings the lasso while resting on the home screen. Sound starts muted. Use the speaker button to enable the rope, hoofbeats, whinny and ambient sounds.
+On the homepage, Rachit lifts his hat to greet visitors. Press Escape or select a destination to skip the greeting. Hover a destination or focus it with the keyboard to see the rider throw the lasso. Click at any point to travel. Hover, tap or focus the developer hat for a greeting. During exploration, the navigation uses simple highlights and the rope is removed. Sound starts muted. Use the speaker button to enable the rope, hoofbeats, whinny and ambient sounds.
 
 Open the weather control next to the time button to choose a season, sky and time of day. Each can follow its own automatic setting. The world uses the Russellville, Arkansas clock in `America/Chicago` and changes seasons in March, June, September and December. Weather is simulated locally. The settings and lightning switch are saved in this browser. Close the panel to see the transition. Reduced motion skips the transition and disables lightning and the lasso.
 

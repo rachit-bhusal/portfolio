@@ -49,6 +49,28 @@ if(kind!=5.&&kind!=6.){
 diffuseColor.rgb=base;
 `
 const riderSurface = `
+vec2 weaveUV=vec2(site.x+site.z*.713,site.y+site.z*.318)*2.7;
+vec3 nap=texture2D(grain, weaveUV).rgb-.5;
+float rim=pow(1.-max(0.,dot(normal,normalize(vViewPosition))),3.);
+float leather=step(.096,diffuseColor.r)*(1.-step(.11,diffuseColor.g));
+float fabric=kind==1.||kind==5.||kind==4.?1.:0.;
+normal=normalize(normal+vec3(nap.xy,0.)*mix(.042,.12,fabric));
+roughnessFactor=.68+nap.z*.13-.12*leather+.15*fabric;
+if(kind==7.){
+  roughnessFactor=.47+.15*nap.z;
+  totalEmissiveRadiance+=vec3(.041,.032,.028)*rim;
+}
+if(kind==8.){
+ metalnessFactor=.53;roughnessFactor=.31;
+ totalEmissiveRadiance+=vec3(.17,.091,.025)*(.36+rim);
+}
+if(kind==3.)totalEmissiveRadiance+=vec3(.07,.033,.018);
+if(site.y<2.03&&kind==0.){
+ float sheen=.018+.024*lights.y;
+ totalEmissiveRadiance+=vec3(1.,.74,.51)*sheen*(.29+rim);
+}
+diffuseColor.rgb*=1.+nap.z*(.04+.105*fabric);
+
 float coat=lights.z,wet=weatherMix.y;
 if(kind==1.||kind==5.)diffuseColor.rgb=mix(diffuseColor.rgb,kind==1.?vec3(.12,.062,.034):vec3(.062,.035,.03),coat);
 if(kind==2.)diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.051,.023,.014),coat);
@@ -76,6 +98,27 @@ export function atmosphere(
     lights: { value: lights },
     riderPos: { value: rider },
   }
+  // A small repeating normal and roughness map in bind coordinates stays put through skinning.
+  const pixels = new Uint8Array(128 * 128 * 4)
+  const seeded = randomizer(117)
+  for (let i = 0; i < 128 * 128; i++) {
+    const bias = (i + (i >> 7)) % 2 ? 1 : -1
+    pixels.set(
+      [
+        128 + bias * 54 + seeded() * 110 - 55,
+        128 - bias * 42 + seeded() * 132 - 66,
+        seeded() * 255,
+        255,
+      ],
+      i * 4,
+    )
+  }
+  const grain = new T.DataTexture(pixels, 128, 128)
+  grain.wrapS = grain.wrapT = T.RepeatWrapping
+  grain.magFilter = T.LinearFilter
+  grain.minFilter = T.LinearMipMapLinearFilter
+  grain.generateMipmaps = true
+  grain.needsUpdate = true
   const materials = [clay, soil, coat]
   const original = materials.map((m) => m.onBeforeCompile)
   materials.forEach((m, i) => {
@@ -98,6 +141,7 @@ export function atmosphere(
     ${
       i === 2
         ? `
+     site=position;
      if(kind==6.)transformed.x+=sign(position.x)*.009*lights.z;
      if(kind==1.||kind==5.)transformed+=normal*.008*lights.z;
     `
@@ -115,7 +159,9 @@ export function atmosphere(
     }
    `,
         )
+      if (i === 2) s.uniforms.grain = { value: grain }
       s.fragmentShader =
+        (i === 2 ? 'uniform sampler2D grain;\n' : '') +
         declaration +
         s.fragmentShader.replace(
           '#include <normal_fragment_maps>',
@@ -372,6 +418,7 @@ export function atmosphere(
     },
     dispose() {
       noise.dispose()
+      grain.dispose()
       flash.geometry.dispose()
       flash.material.dispose()
       materials.forEach((m, i) => (m.onBeforeCompile = original[i]))
