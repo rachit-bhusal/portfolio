@@ -836,3 +836,289 @@ h3,
 .home .still {
   object-fit: cover;
 }
+
+/* Travel journal and touch controls */
+.home .brand,
+.home .dock,
+.district,
+.gait {
+  border: 1px solid #5b4832;
+  background: #14273d;
+  box-shadow:
+    inset 0 0 0 2px #142238,
+    inset 0 0 0 3px #c8a46b85,
+    0 3px #35251d,
+    0 7px 19px #27180733;
+}
+.home .dock button.current {
+  background: #863934;
+  box-shadow: inset 0 2px 5px #37221688;
+}
+.home .brand span {
+  letter-spacing: -0.14em;
+  transform: skew(-6deg);
+}
+.riding .home {
+  touch-action: none;
+  overscroll-behavior: none;
+}
+.riding .prompt {
+  position: absolute;
+  top: 96px;
+  left: 50%;
+  translate: -50% 0;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  z-index: 7;
+}
+.riding #near,
+.riding #near:hover {
+  position: static;
+  transform: none;
+  min-height: 44px;
+  white-space: nowrap;
+}
+.riding #swap {
+  width: 48px;
+  height: 48px;
+}
+.riding #padArea {
+  display: none;
+}
+.destOptions {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.toggle {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.toggle input[type='checkbox'] {
+  width: 20px;
+  height: 20px;
+  accent-color: #923627;
+}
+.mapscroll {
+  cursor: grab;
+  overscroll-behavior: contain;
+}
+.illustration {
+  min-width: 615px;
+}
+.illustration .atlas {
+  display: block;
+  aspect-ratio: 5/4;
+}
+.illustration .chosen,
+.illustration button:hover {
+  background: #933c32;
+}
+.pulse {
+  animation: pulse 1.7s infinite;
+  stroke: #a44142;
+}
+@keyframes pulse {
+  from {
+    stroke-width: 0.08;
+    stroke-opacity: 1;
+  }
+  to {
+    stroke-width: 0.79;
+    stroke-opacity: 0.05;
+  }
+}
+#selected .pill {
+  padding-inline: 14px;
+  font-size: 13px;
+}
+#panel.drawer[open] {
+  margin: 0 0 0 auto;
+  max-height: 100dvh;
+  height: 100dvh;
+  width: min(420px, 95vw);
+  border-radius: 23px 0 0 23px;
+  animation: slideIn 0.26s ease-out;
+}
+@keyframes slideIn {
+  from {
+    transform: translateX(100%);
+  }
+}
+@media (min-width: 891px) {
+  .mapscroll {
+    max-height: calc(100dvh - 278px);
+  }
+  .illustration {
+    width: max(615px, min(100%, 75vh));
+    margin: auto;
+  }
+}
+@media (pointer: coarse), (max-width: 890px) {
+  .riding #padArea {
+    display: block;
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    width: 43vw;
+    height: min(35dvh, 260px);
+    touch-action: none;
+    z-index: 3;
+  }
+  .riding #stick {
+    left: max(18px, env(safe-area-inset-left));
+    bottom: calc(28px + env(safe-area-inset-bottom));
+    background: #f5ebdd66;
+    border: 2px solid #fff4d994;
+    box-shadow: inset 0 0 12px #48261352;
+  }
+  .riding #stick i {
+    background: #142238;
+    border: 2px solid #c8a46b;
+    box-shadow: 0 3px 10px #39241140;
+  }
+  .riding .rider-keys {
+    bottom: calc(25px + env(safe-area-inset-bottom));
+    right: max(14px, env(safe-area-inset-right));
+    display: grid;
+    grid-template-columns: repeat(2, 60px);
+    gap: 9px;
+  }
+  .riding .rider-keys button {
+    width: 60px;
+    height: 60px;
+    background: #142238ef;
+    border-radius: 50%;
+    font-size: 11px;
+    font-weight: 650;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    flex-direction: column;
+    padding: 0;
+    box-shadow: 0 3px #35251d;
+  }
+  .riding .rider-keys button:is(:active, .running) {
+    background: #953e37;
+  }
+  .riding .rider-keys [data-key='shift'] {
+    background: #8d362e;
+  }
+  .riding .prompt {
+    top: auto;
+    bottom: calc(169px + env(safe-area-inset-bottom));
+  }
+  .riding #near {
+    min-height: 48px;
+  }
+  .riding .controls {
+    left: max(10px, env(safe-area-inset-left));
+  }
+  .riding .home header {
+    padding-top: max(10px, env(safe-area-inset-top));
+  }
+  .riding .controls {
+    top: max(10px, env(safe-area-inset-top));
+  }
+  #selected {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 6px;
+  }
+  #selected > div {
+    grid-column: 1/-1;
+  }
+  #selected .pill {
+    padding: 0 7px;
+  }
+}
+@media (max-height: 600px) and (orientation: landscape) {
+  .riding .prompt {
+    bottom: 59px;
+  }
+  .riding #map {
+    width: 102px;
+    left: max(10px, env(safe-area-inset-left));
+    top: 59px;
+  }
+  .riding #map span {
+    display: none;
+  }
+  .riding .gait {
+    top: 60px;
+  }
+  .riding .rider-keys {
+    bottom: max(14px, env(safe-area-inset-bottom));
+  }
+  .riding #stick {
+    bottom: max(16px, env(safe-area-inset-bottom));
+  }
+}
+@media (max-height: 620px) and (orientation: portrait) {
+  .riding .prompt {
+    bottom: 165px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pulse {
+    animation: none;
+  }
+}
+
+@media (min-width: 891px) {
+  .riding .district {
+    left: 20px;
+    top: 79px;
+    transform: none;
+    padding: 9px 15px;
+  }
+  .riding .prompt {
+    top: auto;
+    bottom: 115px;
+  }
+}
+@media (min-width: 891px) and (pointer: coarse) {
+  .riding #map {
+    top: 160px;
+    left: 20px;
+  }
+  .riding .prompt {
+    bottom: 52px;
+  }
+}
+@media (max-width: 890px) and (orientation: portrait) {
+  .riding .prompt {
+    left: auto;
+    right: 13px;
+    translate: none;
+  }
+  .riding .rider-keys {
+    bottom: calc(19px + env(safe-area-inset-bottom));
+  }
+  .riding .prompt {
+    bottom: auto;
+    top: max(224px, 27dvh);
+  }
+}
+@media (max-width: 890px) and (orientation: landscape) {
+  .riding .prompt {
+    right: max(14px, env(safe-area-inset-right));
+    left: auto;
+    translate: none;
+    bottom: calc(153px + env(safe-area-inset-bottom));
+  }
+  .riding .district {
+    top: 7px;
+  }
+}
+@media (max-height: 365px) and (orientation: landscape) {
+  .riding .prompt {
+    bottom: 48px;
+    left: 50%;
+    translate: -50% 0;
+    right: auto;
+  }
+}

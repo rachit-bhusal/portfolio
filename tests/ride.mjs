@@ -48,7 +48,7 @@ d.reset()
 d.keys.add('s')
 d.tick(0.01)
 assert(d.speed < 0)
-assert(!d.clear(16.22, -1.36) && !d.clear(-16, -1.22) && !d.clear(9.71, 1.1))
+for (const p of places) assert(!d.clear(p.x, p.z), p.name)
 d.reset()
 const sim = physics(new Scene(), d)
 const kind = (s) => sim.props.filter((p) => p.kind === s)
@@ -64,7 +64,7 @@ function advance(n) {
 advance(300)
 const box = kind('box')[0]
 assert.equal(box.body.sleepState, 2)
-Object.assign(d.pos, { x: 1.42, z: 4.17 })
+Object.assign(d.pos, { x: -3, z: 6.4 })
 d.keys.add('w')
 assert(advance(160) > 0)
 assert(box.start.distanceTo(box.body.position) > 0.25)
@@ -74,7 +74,7 @@ for (const p of sim.props) assert(p.start.almostEquals(p.body.position))
 advance(300)
 const top = kind('crate')[2]
 assert(top.body.position.y > 0.64)
-Object.assign(d.pos, { x: 7.82, z: 1.92 })
+Object.assign(d.pos, { x: 6.26, z: 4.6 })
 d.keys.add('w')
 assert(advance(176) > 0)
 assert(top.start.distanceTo(top.body.position) > 0.52)
@@ -149,3 +149,30 @@ for (const hz of [30, 60, 120]) {
   controls.dispose()
 }
 console.log('Pivot contacts, reverse camera, angle lock and tracking recovery passed.')
+
+for (let i = 1; i <= 90; i++) {
+  d.go(places[i % places.length].id, true)
+  d.keys.add('w')
+  if (i % 2) d.keys.add('a')
+  for (let k = 0; k < 60 + (i % 34); k++) d.tick(0.01)
+  d.keys.delete('a')
+  for (let k = 0; k < 90 + (i % 45); k++) d.tick(0.01)
+  const dest = places[(i * 7) % places.length].id
+  d.go(dest)
+  let arrived
+  for (let k = 0; k < 2500 && !arrived; k++) arrived = d.tick(0.01)
+  assert.equal(arrived, dest, 'Off-road recovery ' + i)
+}
+console.log('90 off-road automatic recoveries passed')
+function speedTrial(gallop) {
+  d.reset()
+  d.pos.z = 8
+  d.keys.add('w')
+  if (gallop) d.keys.add('shift')
+  for (let i = 0; i < 200; i++) d.tick(0.01)
+  return { speed: d.speed / 0.355, meters: d.progress / 0.355 }
+}
+const canter = speedTrial(false),
+  gallop = speedTrial(true)
+assert(gallop.speed > 10.8 && gallop.meters > canter.meters * 1.5)
+console.log({ canter, gallop })

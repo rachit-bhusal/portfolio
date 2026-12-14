@@ -126,15 +126,9 @@ export function physics(scene: T.Object3D, rider: Rider) {
   const base = new C.Body({ material: road, shape: new C.Plane(), position: vec(0, 0.049, 0) })
   base.quaternion.setFromEuler(-pi / 2, 0, 0)
   world.addBody(base)
-  const slope = new C.Body({ material: road, shape: half(11, 0.1, 2.7), position: vec(-18, 0.37, 2.4) })
-  slope.quaternion.setFromEuler(-Math.atan(0.74 / 2.6), 0, 0)
-  world.addBody(slope)
-  world.addBody(
-    new C.Body({ material: road, shape: half(11, 0.15, 3.5), position: vec(-18, 0.712, 5.45) }),
-  )
-  for (const [x, z, r] of rider.blocks)
-    if (r > 0.35)
-      world.addBody(new C.Body({ position: vec(x, 0.7, z), shape: new C.Cylinder(r, r, 1.4, 10) }))
+  for (const [x, z, w, d] of rider.blocks)
+    if (w > 0.35)
+      world.addBody(new C.Body({ position: vec(x, 0.7, z), shape: half(2 * w, 1.4, 2 * (d || w)) }))
   const mount = new C.Body({
     type: C.Body.KINEMATIC,
     shape: half(0.255, 0.52, 0.72),
@@ -160,23 +154,20 @@ export function physics(scene: T.Object3D, rider: Rider) {
       if (!rider.target) rider.nudge(body.mass)
     })
   }
-  add('box', -0.7, 4.91)
+  add('box', -3, 4.91)
   add('football', 4.42, 3.79)
   for (const x of [6.03, 6.49]) add('crate', x, 2.65)
   add('crate', 6.26, 2.65, 0.435)
   add('bin', -6.75, 1.91)
-  add('barrel', -6.71, -1.13)
+  add('barrel', -6.71, -1.93)
   add('pot', 14.6, 2.58)
-  add('sculpture', 18, -3.68)
-  add('football', 21.82, 2.87)
-  add('fence', 21.9, -2.8)
-  for (const x of [-21.3, -20.7]) add('weight', x, 0.96)
+  add('sculpture', 16, -3.12)
+  add('football', 12, 5.2)
+  for (const x of [-16.1, -15.5]) add('weight', x, 4.25)
   add('chair', -15.79, 2.9)
   add('table', -16.38, 2.97)
   add('chair', -16.99, 2.9)
   add('barrel', -18.2, 3.99)
-  add('box', -14.29, -2.72)
-  add('box', -14.29, -2.72, 0.39)
   function restore(o: (typeof props)[number]) {
     const b = o.body
     b.position.copy(o.start)

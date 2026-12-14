@@ -8,11 +8,12 @@ export function horseman(sk: Skin, root: number, poll: number) {
     vest = '#482a20',
     jean = '#345371',
     belt = '#38201a',
-    skin = '#b86e46',
-    hair = '#1d1515',
+    skin = '#bd805e',
+    hair = '#171619',
     brass = '#e9b35a',
     scarf = '#ae3031'
-  const hands: number[] = []
+  const hands: number[] = [],
+    lids: number[] = []
   // Contoured wool pad and cantle, with inlaid edging.
   for (const s of [-1, 1]) {
     for (const [d, col] of [
@@ -46,6 +47,14 @@ export function horseman(sk: Skin, root: number, poll: number) {
       [s * 0.397, 1.057, 0.056, 0.061, 0.072],
     ]
     tube(root, jean, leg, 13)
+    cord(root, '#a59a77', 0.003, [
+      [s * 0.439, 1.41, 0.195],
+      [s * 0.451, 1.34, 0.22],
+      [s * 0.456, 1.27, 0.16],
+      [s * 0.46, 1.18, 0.12],
+    ])
+    for (let j = 0; j < 5; j++)
+      oval(root, brass, [s * 0.405, 1.386, -0.32 + 0.046 * j], [0.003, 0.005, 0.005], 0, 0, 5)
     tube(root, '#643520', [
       [s * 0.389, 1.177, 0.108, 0.079, 0.082],
       [s * 0.397, 1.127, 0.089, 0.075, 0.076],
@@ -178,8 +187,9 @@ export function horseman(sk: Skin, root: number, poll: number) {
     skin,
     [
       [0, 2.231, 0.074, 0.048, 0.055],
-      [0, 2.256, 0.067, 0.09, 0.099],
-      [0, 2.348, 0.047, 0.12, 0.122],
+      [0, 2.256, 0.067, 0.079, 0.092],
+      [0, 2.295, 0.059, 0.103, 0.11],
+      [0, 2.348, 0.047, 0.116, 0.128],
       [0, 2.431, 0.039, 0.122, 0.136],
       [0, 2.527, 0.018, 0.073, 0.082],
     ],
@@ -192,19 +202,64 @@ export function horseman(sk: Skin, root: number, poll: number) {
   for (const s of [-1, 1]) {
     oval(face, skin, [s * 0.117, 2.345, 0.021], [0.024, 0.046, 0.026])
     oval(face, hair, [s * 0.116, 2.41, 0.054], [0.015, 0.054, 0.055])
-    oval(face, hair, [s * 0.049, 2.366, 0.159], [0.014, 0.008, 0.008])
-    oval(face, '#f6d1a3', [s * 0.052, 2.368, 0.166], [0.003, 0.003, 0.003])
-    oval(face, hair, [s * 0.048, 2.397, 0.157], [0.03, 0.007, 0.007], 0, s * 0.088)
+    const lid = bone('Lid' + s, [s * 0.047, 2.361, 0.165], face)
+    lids.push(lid)
+    oval(lid, '#f3dabe', [s * 0.047, 2.361, 0.161], [0.022, 0.009, 0.006])
+    oval(lid, hair, [s * 0.046, 2.361, 0.167], [0.01, 0.009, 0.004])
+    oval(lid, '#ffefcd', [s * 0.044, 2.364, 0.171], [0.002, 0.002, 0.002], 0, 0, 5)
+    cord(lid, hair, 0.0025, [
+      [s * 0.023, 2.361, 0.17],
+      [s * 0.043, 2.37, 0.168],
+      [s * 0.063, 2.368, 0.159],
+      [s * 0.074, 2.362, 0.148],
+    ])
+    tube(
+      face,
+      hair,
+      [
+        [s * 0.014, 2.385, 0.173, 0.005, 0.006],
+        [s * 0.043, 2.393, 0.166, 0.008, 0.008],
+        [s * 0.062, 2.394, 0.159, 0.006, 0.007],
+        [s * 0.087, 2.383, 0.139, 0.002, 0.002],
+      ],
+      7,
+      true,
+    )
+    oval(face, skin, [s * 0.016, 2.318, 0.17], [0.013, 0.009, 0.011])
+    cord(face, '#62382b', 0.003, [
+      [s * 0.004, 2.304, 0.17],
+      [s * 0.022, 2.303, 0.169],
+      [s * 0.038, 2.296, 0.158],
+    ])
+    oval(face, hair, [s * 0.077, 2.446, 0.115], [0.035, 0.014, 0.034], -0.2, s * 0.22)
+    for (let j = 0; j < 3; j++)
+      oval(
+        torso,
+        '#dfb98f',
+        [s * 0.252, 1.957 + j * 0.031, 0.044],
+        [0.066, 0.009, 0.069],
+        0.22 + j * 0.1,
+        s * 0.11,
+        7,
+      )
+    cord(torso, '#c98c51', 0.004, [
+      [s * 0.187, 2.126, -0.074],
+      [s * 0.124, 2.086, -0.126],
+      [0, 2.049, -0.16],
+    ])
   }
-  cord(face, '#6f3325', 0.005, [
-    [-0.032, 2.299, 0.159],
-    [0, 2.293, 0.164],
-    [0.032, 2.299, 0.159],
+  oval(face, '#643b30', [0, 2.258, 0.158], [0.024, 0.007, 0.003])
+  cord(face, '#783e35', 0.004, [
+    [-0.034, 2.294, 0.16],
+    [0, 2.289, 0.171],
+    [0.034, 2.294, 0.16],
   ])
+  oval(face, '#a65e50', [0, 2.283, 0.168], [0.021, 0.004, 0.004])
+  const brim = bone('Brim', [0, 2.47, 0.017], face)
   // Curled brim and creased crown
   const hat = '#4a2b1e'
   rings(
-    face,
+    brim,
     hat,
     [
       [0, 2.47, 0.015, 0.003, 0.003],
@@ -217,7 +272,7 @@ export function horseman(sk: Skin, root: number, poll: number) {
     40,
   )
   rings(
-    face,
+    brim,
     hat,
     [
       [0, 2.462, 0.012, 0.166, 0.164],
@@ -230,7 +285,7 @@ export function horseman(sk: Skin, root: number, poll: number) {
     18,
   )
   rings(
-    face,
+    brim,
     '#201819',
     [
       [0, 2.485, 0.013, 0.169, 0.168],
@@ -239,6 +294,6 @@ export function horseman(sk: Skin, root: number, poll: number) {
     'y',
     18,
   )
-  oval(face, brass, [0, 2.501, 0.179], [0.025, 0.019, 0.006])
-  return { hip, torso, face, hands }
+  oval(brim, brass, [0, 2.501, 0.179], [0.025, 0.019, 0.006])
+  return { hip, torso, face, hands, lids, brim }
 }

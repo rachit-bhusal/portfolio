@@ -1,50 +1,38 @@
 import { icon, btn } from './icons.ts'
-import { places, road, closest, distance, stopAt, tau, type Point } from './world/places.ts'
+import {
+  places,
+  spawn,
+  closest,
+  distance,
+  stopAt,
+  tracks,
+  trees,
+  river,
+  onBridge,
+  proximity,
+  type Point,
+} from './world/places.ts'
 import type { Rider } from './world/ride.ts'
 const coords = ({ x, z }: Point) => x.toFixed(2) + ',' + z.toFixed(2)
-const viewPoint = (p: Point) => [((p.x + 26) / 52) * 100 + '%', ((p.z + 9) / 18) * 100 + '%']
-const groves = [
-  [-23, -3, 4],
-  [-17, 5, 3],
-  [-14, -4, 3],
-  [-21, 4, 3],
-  [-8, -3, 3],
-  [-1, 6, 3],
-  [6, 4, 3],
-  [13, 3, 3],
-  [20, 4, 3],
-  [22, -4, 3],
-]
-const illustration = groves
-  .map(([x, y, n]) =>
-    Array.from(
-      { length: n },
-      (_, j) =>
-        `<g transform="translate(${x + j * 0.69} ${y + 0.37 * (j % 2)})"><ellipse cy=".39" rx=".43" ry=".17" fill="#699a66"/><path d="M0 -.72L-.36 .28H.36Z" fill="#297456"/><path d="M0 -.72V.28H.36Z" fill="#469363"/></g>`,
-    ).join(''),
-  )
-  .join('')
-const atlas = (mini = false) => `<svg class="atlas" aria-hidden="true" viewBox="-26 -9 52 18">
-${[-1, 0, 1]
-  .map((zone) => {
-    const d =
-      'M' + Array.from({ length: 96 }, (_, i) => coords(road((i * tau) / 96, zone))).join('L') + 'Z'
-    return `<ellipse cx="${zone * 18}" cy="0" rx="${zone ? 7.6 : 10}" ry="${zone ? 6.8 : 7.4}" fill="#debf89" stroke="#c69255" stroke-width=".38"/>
- <path d="M${zone * 18 - 2} -6.65l-2 2.5h4Z M${zone * 18 + 0.6} -6.6l-1.7 2.36h3.4Z" fill="#537c6b"/>
- <path d="${d}" fill="none" stroke="#93633c" stroke-width="1.13"/><path d="${d}" fill="none" stroke="#f2d69d" stroke-width=".81"/>`
-  })
-  .join('')}
-<path d="M-3 -2 Q-2 1 -3 3 T-2.5 7.7" stroke="#8caaa0" stroke-width="1.33" fill="none"/>
-<path d="M-4.7 3.37L-3 4.1L-1.25 4.5" fill="none" stroke="#c14f30" stroke-width=".89"/>
-<path d="M-12.66 0H-6.94M6.94 0H12.66" fill="none" stroke="#fff3d6" stroke-width="1"/>
-<circle cx="18" cy="1.75" r="1.69" fill="#8caeaa"/>
-${mini ? '' : illustration}
-<path d="M-20 -6.65l-.84 1.05.56-.14.33.29.28-.3.62.17Z M-17.4 -6.6l-.74 1.03.53-.17.18.25.27-.3.52.19Z" fill="white"/>
-<path d="M-12.25 -.5H-7.35M-12.25 .5H-7.35M7.35 -.5H12.25M7.35 .5H12.25" stroke="#b45844" stroke-width=".17"/>
-<g fill="#264352" font-size=".83" font-weight="800" text-anchor="middle"><text x="-18" y="8.3">HIMALAYAN PASS</text><text x="0" y="8.65">RIVERSIDE</text><text x="18" y="8.3">CAMPUS LAKE</text></g>
+const viewPoint = (p: Point) => [(p.x + 25) * 2 + '%', (p.z + 20) * 2.5 + '%']
+const mountains = Array.from(
+  { length: 12 },
+  (_, i) =>
+    `<g transform="translate(${i * 2.85 - 15} ${-17 + Math.sin(i * 3)})"><path d="M-2 1L0 -1.55L2 1Z" fill="#8e8a6a"/><path d="M-1 -.25L0 -1.55L1 -.25L.2 -.59L-.28 -.19Z" fill="#fff9e4"/></g>`,
+).join('')
+const atlas = (mini = false) => `<svg class="atlas" aria-hidden="true" viewBox="-25 -20 50 40">
+<rect x="-42" y="-32" width="84" height="64" fill="#e8d2a8"/>
+<ellipse rx="22" ry="18.5" stroke="#a89060" stroke-width=".14" fill="#dcdcaa"/>
+<path d="M${Array.from({ length: 47 }, (_, i) => coords({ x: river(i - 23), z: i - 23 })).join('L')}" fill="none" stroke="#78a9af" stroke-width="1.99"/>
+${mountains}
+${tracks.map((path) => `<path d="M${path.map(coords).join('L')}" fill="none" stroke="#ab8050" stroke-width="1.1"/><path d="M${path.map(coords).join('L')}" stroke="#fff2cb" stroke-width=".78" fill="none"/>`).join('')}
+${trees.map(([x, z]) => `<path transform="translate(${x} ${z})" d="M0 -.74L-.39 .27H.39Z" fill="#456249"/>`).join('')}
+<path d="M6.7 0h3.6M6.7 -10.75l3.6 2.04M6.7 10.75l3.6 -2.04" stroke="#704732" stroke-width=".89"/>
+<g fill="#493821" font-size=".88" font-weight="700" letter-spacing=".075" text-anchor="middle"><text y="-9.2">NEPAL</text><text x="-10.3" y="-1.55">STUDIOS</text><text x="13" y="-1.55">ATU</text><text y="9.5">RESEARCH</text><text x="14" y="-13">NEW YORK</text><text x="21" y="-15.7">N</text></g>
+<path transform="translate(21 -14)" d="M0 -1.5L.22 -.22L1 0L.22 .22L0 1.5L-.22 .22L-1 0L-.22 -.22Z" fill="#823d2a"/>
 <polyline class="route-line" stroke="#a7332e" stroke-width=".37" stroke-linejoin="round" fill="none"/>
 ${mini ? places.map((p) => `<circle cx="${p.x}" cy="${p.z}" r=".35" stroke="#fff" stroke-width=".12" fill="#183346"/>`).join('') : ''}
-<g class="trail-marker"><circle r=".82" fill="white"/><path d="M0 .763L.56 -.65L0 -.36L-.56 -.65Z" fill="#982d27"/></g></svg>`
+<g class="trail-marker"><circle class="pulse" r=".82" fill="white"/><path d="M0 .763L.56 -.65L0 -.36L-.56 -.65Z" fill="#982d27"/></g></svg>`
 const mainIds = [
   'home',
   'about',
@@ -85,9 +73,9 @@ export const hud = () => `<div class="hud">
 <div class="district"><span id="bearing">N</span><div><small id="view">Trail</small><strong id="where">Riverside</strong></div></div>
 <button id="map" data-action="map" aria-label="Open world map">${atlas(true)}<span>${icon('map', 15)} World map <kbd>M</kbd></span></button>
 <div class="gait"><small id="clock">Golden hour</small><strong id="pace">Rest</strong></div>
-<div id="stick" aria-label="Ride and turn" role="group"><i></i></div>
-<div class="rider-keys"><button data-key=" " aria-label="Jump">Jump</button><button data-key="shift" aria-label="Gallop">Gallop</button></div>
-<button class="pill primary" id="near" hidden></button>
+<div id="padArea"></div><div id="stick" aria-label="Ride and turn" role="group"><i></i></div>
+<div class="rider-keys"><button data-action="neigh" aria-label="Neigh"><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" width="24" height="24"><path d="M7 27Q14 24 14 17L9 20Q3 21 4 16L11 8 10 3 16 6 20 3 20 7Q29 12 27 27ZM20 8Q26 14 24 26M12 11h2"/></svg>Neigh</button><button data-action="resetCamera" aria-label="Center camera">${icon('camera', 19)}Center</button><button data-key=" " aria-label="Jump">Jump</button><button data-key="shift" aria-label="Gallop">Gallop</button></div>
+<div class="prompt"><button class="pill primary" id="near" hidden></button><button hidden class="circle" id="swap" aria-label="Next nearby destination">${icon('right')}</button></div>
 </div>`
 export const guide = () =>
   `<div class="guide">${[
@@ -101,6 +89,8 @@ export const guide = () =>
     ['C', 'Change camera'],
     ['Drag / wheel', 'Orbit / zoom'],
     ['E', 'Interact'],
+    ['H', 'Neigh'],
+    ['Tab', 'Next nearby stop'],
     ['V', 'Lock camera angle'],
     ['N', 'Day, sunset or night'],
     ['F', 'Fullscreen'],
@@ -109,7 +99,9 @@ export const guide = () =>
     .map(([k, s]) => '<div><kbd>' + k + '</kbd> ' + s + '</div>')
     .join(
       '',
-    )}</div><p>Ride or turn to take over a guided trip. On touchscreens, use the joystick and hold Gallop to pick up speed. Drag the scene to look around.</p><button class="pill navy" data-action="map">Choose destination</button>`
+    )}</div><p>Ride or turn to take over a guided trip. On touchscreens, use the joystick and hold Gallop or enable continuous galloping in settings. Drag the scene to look around.</p><button class="pill navy" data-action="map">Choose destination</button>`
+export const options = (id: string) =>
+  `<button class="pill primary" data-go="${id}">${icon('route', 17)}Ride There</button><button class="pill secondary" data-guided="${id}">Guide Me</button><button class="pill secondary" data-fast="${id}">Fast Travel</button>${id === 'home' ? '' : `<button class="pill navy" data-page="${id}">View Information</button>`}`
 export function worldMap() {
   return `<div class="maplayout"><div class="chart"><div class="maptools">${btn('less', 'Zoom out', 'minus')}${btn('more', 'Zoom in', 'plus')}<strong>Choose a stop</strong></div><div class="mapscroll"><div class="illustration">${atlas()}${places
     .map((p) => {
@@ -127,7 +119,7 @@ export function bindMap(box: HTMLElement, d?: Rider) {
   const reduced = matchMedia('(prefers-reduced-motion:reduce)').matches
   const map = box.querySelector<HTMLElement>('.illustration')!,
     selected = box.querySelector<HTMLElement>('#selected')!
-  const pos = d?.pos ?? road(0.31)
+  const pos = d?.pos ?? spawn
   const lengths = new Map(
     places.map((p) => [
       p.id,
@@ -156,7 +148,7 @@ export function bindMap(box: HTMLElement, d?: Rider) {
     }
     center(manual)
     if (manual && box.scrollTop > 30) box.scrollTo({ top: 0, behavior: reduced ? 'instant' : 'smooth' })
-    selected.innerHTML = `<div><small>${p.district}</small><h3>${p.name}</h3></div><button class="pill primary" data-go="${p.id}">${icon('route', 17)}Ride</button><button class="pill secondary" data-fast="${p.id}">Quick travel</button>`
+    selected.innerHTML = `<div><small>${p.district}</small><h3>${p.name}</h3></div>${options(p.id)}`
     map
       .querySelector('.route-line')!
       .setAttribute('points', [pos, ...roadPath(pos, stopAt(p))].map(coords).join(' '))
@@ -167,6 +159,20 @@ export function bindMap(box: HTMLElement, d?: Rider) {
       'transform',
       'translate(' + pos.x + ' ' + pos.z + ') rotate(' + (-(d?.angle ?? 0) * 180) / Math.PI + ')',
     )
+  let start = 0,
+    top = 0
+  scroll.onpointerdown = (e) => {
+    if (e.pointerType !== 'mouse' || (e.target as Element).closest('button')) return
+    scroll.setPointerCapture(e.pointerId)
+    start = e.clientX + scroll.scrollLeft
+    top = e.clientY + scroll.scrollTop
+  }
+  scroll.onpointermove = (e) => {
+    if (scroll.hasPointerCapture(e.pointerId)) {
+      scroll.scrollLeft = start - e.clientX
+      scroll.scrollTop = top - e.clientY
+    }
+  }
   choose(d?.target || closest(pos).id)
   box.querySelector<HTMLElement>('.maplayout')!.onclick = (e) => {
     const el = (e.target as Element).closest('button')
@@ -186,7 +192,14 @@ export function dashboard(stage: HTMLElement) {
     near = get('near'),
     bearing = get('bearing'),
     lock = document.querySelector<HTMLButtonElement>('[data-action=lock]')!
-  let lastBearing = NaN
+  let lastBearing = NaN,
+    choice = '',
+    nearby: typeof places = []
+  const swap = get('swap')
+  swap.onclick = () => {
+    if (nearby.length)
+      choice = nearby[(nearby.findIndex((p) => p.id === near.dataset.open) + 1) % nearby.length].id
+  }
   const svg = stage.ownerDocument.querySelector<SVGSVGElement>('#map svg')!,
     arrow = svg.querySelector('.trail-marker')!,
     path = svg.querySelector('polyline')!
@@ -195,8 +208,13 @@ export function dashboard(stage: HTMLElement) {
     if (el.textContent !== value) el.textContent = value
   }
   function update(d: Rider, camera: string, time: number, on: boolean) {
-    const p = closest(d.pos),
-      open = distance(d.pos, stopAt(p)) < 1.15
+    nearby = places
+      .filter((p) => p.id !== 'home' && proximity(p, d.pos) < 2.67)
+      .sort((a, b) => proximity(a, d.pos) - proximity(b, d.pos))
+    if (!nearby.some((p) => p.id === choice)) choice = ''
+    swap.hidden = !!d.target || nearby.length < 2
+    const p = nearby.find((p) => p.id === choice) ?? nearby[0] ?? closest(d.pos),
+      open = nearby.length > 0
     if (open) explored.add(p.id)
     const compass = ((Math.atan2(Math.sin(d.angle), -Math.cos(d.angle)) * 180) / Math.PI + 360) % 360
     put(get('pace'), d.gait)
@@ -223,10 +241,7 @@ export function dashboard(stage: HTMLElement) {
 
     const x = d.pos.x,
       z = d.pos.z
-    svg.setAttribute(
-      'viewBox',
-      [Math.max(-26, Math.min(4, x - 11)), Math.max(-9, Math.min(-4, z - 6.5)), 22, 13].join(' '),
-    )
+    svg.setAttribute('viewBox', [x - 12, z - 7, 24, 14].join(' '))
     arrow.setAttribute(
       'transform',
       'translate(' + x + ' ' + z + ') rotate(' + (-d.angle * 180) / Math.PI + ')',
@@ -236,19 +251,27 @@ export function dashboard(stage: HTMLElement) {
     near.hidden = (!open || p.id === 'home') && !d.target
     near.title = d.target ? 'Cancel guided ride' : 'Open ' + p.name
     near.dataset.open = d.target ? '' : p.id
+    const next = d.path[1] ?? d.path[0]
+    const turn = next ? Math.atan2(next.x - x, next.z - z) - d.angle : 0
+    const direction = ['↑', '↖', '←', '↙', '↓', '↘', '→', '↗'][
+      (8 + Math.round((turn * 4) / Math.PI)) % 8
+    ]
     put(
       near,
       d.target
-        ? places.find((q) => q.id === d.target)!.name + ' · ' + Math.ceil(d.remaining * 2.82) + ' m  ×'
-        : 'Visit ' + p.name + (matchMedia('(pointer:coarse)').matches ? '' : '   [E]'),
+        ? direction +
+            ' ' +
+            places.find((q) => q.id === d.target)!.name +
+            ' · ' +
+            Math.ceil(d.remaining * 2.82) +
+            ' m  ×'
+        : 'Explore ' +
+            (p.id === 'cv' ? 'CV' : p.name) +
+            (matchMedia('(pointer:coarse)').matches ? '' : '   [E]'),
     )
   }
   return update
 }
 function laneName(pos: Point, name: string) {
-  return Math.abs(pos.x) > 8.5 && Math.abs(pos.x) < 11.6
-    ? pos.x < 0
-      ? 'Himalayan Bridge'
-      : 'East River Bridge'
-    : name
+  return onBridge(pos.x, pos.z) ? 'East River Bridge' : name
 }

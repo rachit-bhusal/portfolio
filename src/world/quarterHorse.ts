@@ -70,7 +70,10 @@ export function quarterHorse() {
   )
   oval(head, hide, [0, 1.735, 1.136], [0.132, 0.099, 0.227], 0.55)
   oval(head, dark, [0, 1.57, 1.423], [0.111, 0.094, 0.133], 0.58)
-  oval(head, '#422223', [0, 1.505, 1.401], [0.096, 0.045, 0.109], 0.4)
+  const jaw = bone('Jaw', [0, 1.688, 1.179], head),
+    nostrils: number[] = []
+  oval(jaw, '#231719', [0, 1.531, 1.413], [0.095, 0.037, 0.108], 0.4)
+  oval(jaw, '#422223', [0, 1.505, 1.401], [0.096, 0.045, 0.109], 0.4)
   tube(
     head,
     '#ffe6ca',
@@ -98,8 +101,16 @@ export function quarterHorse() {
     oval(eye, '#271612', [s * 0.134, 1.881, 1.179], [0.026, 0.025, 0.037])
     oval(eye, '#100f14', [s * 0.146, 1.881, 1.186], [0.018, 0.021, 0.026])
     oval(eye, '#ffeac3', [s * 0.161, 1.89, 1.197], [0.006, 0.006, 0.006])
-    oval(head, '#170e11', [s * 0.084, 1.585, 1.482], [0.019, 0.024, 0.041], -0.41, s * 0.34)
-    cord(head, '#1a1010', 0.006, [
+    const nose = bone('Nostril' + s, [s * 0.084, 1.585, 1.482], head)
+    nostrils.push(nose)
+    oval(nose, '#55332b', [s * 0.081, 1.585, 1.479], [0.024, 0.033, 0.048], -0.41, s * 0.34)
+    oval(nose, '#170e11', [s * 0.084, 1.585, 1.482], [0.019, 0.024, 0.041], -0.41, s * 0.34)
+    cord(head, '#3d2118', 0.009, [
+      [s * 0.141, 1.882, 1.143],
+      [s * 0.15, 1.91, 1.178],
+      [s * 0.14, 1.895, 1.203],
+    ])
+    cord(jaw, '#1a1010', 0.006, [
       [s * 0.087, 1.528, 1.399],
       [s * 0.083, 1.5, 1.472],
       [s * 0.044, 1.496, 1.503],
@@ -183,6 +194,16 @@ export function quarterHorse() {
         'y',
         12,
       )
+      rings(
+        foot,
+        '#51423a',
+        [
+          [x, 0.009, z + 0.077, 0.067, 0.095],
+          [x, 0.016, z + 0.076, 0.069, 0.095],
+        ],
+        'y',
+        12,
+      )
       legs.push({ upper, lower, foot, front, s, x, y, z, jointY, jointZ })
     }
   }
@@ -223,6 +244,21 @@ export function quarterHorse() {
       8,
     )
   }
+  for (const s of [-1, 1]) {
+    oval(root, '#64331f', [s * 0.208, 1.223, 0.532], [0.11, 0.271, 0.159], -0.26)
+    oval(root, '#673621', [s * 0.21, 1.237, -0.62], [0.114, 0.25, 0.192], 0.27)
+    for (let i = 0; i < 4; i++)
+      tube(
+        head,
+        i % 2 ? mane : '#342320',
+        [
+          [s * 0.018, 2.021, 1.017, 0.022, 0.022],
+          [s * 0.021 * i, 1.993, 1.119, 0.019, 0.013],
+          [s * 0.021 * (i + 1), 1.934, 1.158, 0.002, 0.003],
+        ],
+        6,
+      )
+  }
   const person = horseman(sk, root, head)
   const mesh = sk.finish()
   const pos = mesh.geometry.attributes.position
@@ -230,6 +266,16 @@ export function quarterHorse() {
     if (pos.getY(i) > 2.46 && pos.getY(i) < 2.502 && Math.abs(pos.getX(i)) > 0.125)
       pos.setY(i, pos.getY(i) + 0.059 * (pos.getX(i) / 0.25) ** 4)
   }
+  const colors = mesh.geometry.attributes.color
+  for (let i = 0; i < pos.count; i++) {
+    const y = pos.getY(i),
+      z = pos.getZ(i)
+    if (y < 1.57 && y > 0.72) {
+      const factor = 0.81 + (0.17 * (y - 0.72)) / 0.85 + 0.046 * Math.cos(9 * z + 3 * y)
+      colors.setXYZ(i, colors.getX(i) * factor, colors.getY(i) * factor, colors.getZ(i) * factor)
+    }
+  }
+  mesh.material.roughness = 0.69
   mesh.geometry.computeVertexNormals()
-  return { ...sk, mesh, root, neck, head, tail, tip, eyes, ears, legs, locks, person }
+  return { ...sk, mesh, root, neck, head, tail, tip, jaw, nostrils, eyes, ears, legs, locks, person }
 }

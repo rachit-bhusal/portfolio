@@ -25,7 +25,7 @@ With the preview running on port 4173, run `npm test` in another terminal. The s
 
 ## Explore
 
-Select the horse or **Explore on Horseback** to ride freely. Select a destination from the brass navigation bar for a guided ride. The world map offers instant travel and remembers visited locations for the session. Select the campus in the opening scene to read about Arkansas Tech.
+Select the horse or **Explore on Horseback** to ride freely. Select a destination from the brass navigation bar for a guided ride. The map and landmark menus offer automatic riding, a route to follow manually, fast travel, and direct access to information. The map remembers visited locations for the session. Select the campus in the opening scene to read about Arkansas Tech.
 
 | Control | Action |
 | --- | --- |
@@ -33,6 +33,8 @@ Select the horse or **Explore on Horseback** to ride freely. Select a destinatio
 | A / D, Left / Right | Turn, including while standing still |
 | Shift + forward | Gallop |
 | Space | Jump |
+| H | Call for a whinny |
+| Tab | Cycle overlapping stops |
 | E | Open a nearby stop or cancel a guided trip |
 | M | Toggle the world map |
 | C | Cycle Trail, Isometric, Cinematic, Orbit and Top down |
@@ -42,7 +44,7 @@ Select the horse or **Explore on Horseback** to ride freely. Select a destinatio
 | F | Fullscreen where supported |
 | R / Escape | Reset horse / close panel or return home |
 
-On touchscreens use the joystick, Jump and Gallop. Drag the scene to look around. Riding controls take over a guided trip immediately. Settings include camera distance, reset options and Auto, Low, Medium and High graphics. Enable sound in the header to hear the trail.
+On touchscreens use the joystick, Jump and Gallop. Drag the scene to look around. Steer to take over automatic travel. In Guide Me mode, steering follows your own input and the arrows remain until arrival or cancellation. Adjust the dead zone and continuous galloping under Settings. Settings include camera distance, reset options and Auto, Low, Medium and High graphics. Enable sound in the header to hear the trail.
 
 ![Guided ride](docs/route.png)
 
@@ -60,20 +62,20 @@ On touchscreens use the joystick, Jump and Gallop. Drag the scene to look around
 | `src/world/` | Procedural landmarks, horse and rider, route graph, physics, camera, lighting and sound |
 | `src/viewer.ts` | On-demand PDF.js viewer |
 | `scripts/pages.mjs` | Static HTML, page metadata, canonical URLs, structured data, sitemap and robots |
-| `public/cv/` | Completed résumé and academic CV with editable files |
+| `public/cv/` | Original one-page PDF supplied by Rachit |
 
-The landmark list in `src/world/places.ts` provides the 3D coordinates, map markers and trail stops. Its three connected loops share one graph for riding and route previews. Keep the stop on a traversable lane and the pin over the landmark. Add a corresponding panel in `src/ui.ts` and a permanent collision footprint in `src/world/ride.ts` for new buildings. For movable objects see `src/world/physics.ts`.
+The landmark list in `src/world/places.ts` provides the 3D coordinates, map markers and trail stops. The outer circuit and four spokes share one graph for riding and route previews. Keep the stop on a traversable lane and the pin over the landmark. Add a corresponding panel in `src/ui.ts` and specify the footprint in the place definition for new buildings. For movable objects see `src/world/physics.ts`.
 
 To add a study, append a record in `studies` with a unique slug. Use a DOI only for an identified publication. Supply a PDF URL only for a publicly shareable copy. For a study with a new methodology, add its illustration to `src/lab.ts`. The homepage and recruiter profile use the same records. Keep the citation formatter in `src/extras.ts` and structured data in `scripts/pages.mjs` in sync when adding a new venue or paper type.
 
-The CV viewer reads `Rachit-Bhusal-Academic-CV.pdf` and `Rachit-Bhusal-Resume.pdf`. Replace them in place to update the viewer. Each ZIP contains a standalone `main.tex` for Overleaf with **XeLaTeX**. The Word files are independently editable. To rebuild all editions, edit `scripts/cv.py`, install python-docx and Tectonic, then run `python scripts/cv.py` from the project root. This overwrites the generated files. The website build uses the checked-in documents and needs no Python or TeX.
+The preview and download links use the same versioned PDF in `public/cv/`. Keep it byte-for-byte identical to the supplied document. For a replacement, use a new filename containing the first 12 digits of its SHA-256 hash. Update `file` in `src/ui.ts` and the compatibility redirects in `vercel.json`.
 
 ## Vercel deployment
 
 1. Import the GitHub repository as a new project, select the Vite preset and choose Node 24.
 2. Use the repository root, `npm ci`, `npm run build` and output directory `dist`. Keep `vercel.json` so clean URLs resolve to the generated pages. The build includes a custom 404.
 3. Set `SITE_URL` to the public HTTPS origin without a trailing slash or path. Otherwise the generator uses Vercel’s production hostname when available and defaults to the local preview origin. Rebuild when changing domains.
-4. Deploy and open `/recruiter`, `/research/aquascan`, `/cv` and `/sitemap.xml` directly. Verify both document downloads and a missing route.
+4. Deploy and open `/recruiter`, `/research/aquascan`, `/cv` and `/sitemap.xml` directly. Verify the CV preview and download and a missing route.
 5. For another static host, map extensionless paths to their matching HTML files and use `404.html` for missing pages. Serve at the root of the domain.
 
 ### Contact form
@@ -87,6 +89,7 @@ The endpoint checks input, origin, length, a honeypot and a per-instance submiss
 ## Research and assets
 
 - [AquaScan, IEEE UEMCON 2026](https://doi.org/10.1109/UEMCON70256.2026.11775526) and [shrimp detection, IEEE UEMCON 2026](https://doi.org/10.1109/UEMCON70256.2026.11775546) link to their publication records. The conference papers and unpublished drafts are not redistributed.
+- [Horse Whinny, Close, A.wav](https://freesound.org/people/InspectorJ/sounds/419231/) by InspectorJ (www.jshaw.co.uk) of Freesound.org. [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The MP3 preview plays with a slight variation in pitch and speed.
 - The terrain, horse, rider, buildings, flags, demo illustrations, logo, cursor and synthesized audio are original to this project. The share image and fallback image are renders of the site and its scene.
 - Fonts are bundled locally. See [third-party notices](public/licenses) for Three.js, Cannon ES, Lucide, PDF.js, Fraunces and Geist. The respective authors retain rights to their contributions.
 - [Test and performance report](docs/TESTING.md) · [Phone view](docs/mobile.png) · [Riding](docs/riding.png) · [Mobile controls](docs/mobile-riding.png) · [Night](docs/night.png) · [Research](docs/research.png) · [CV preview](docs/mobile-cv.png)

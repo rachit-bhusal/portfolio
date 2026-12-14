@@ -5,6 +5,7 @@ export const profile = {
   role: 'Software Engineer & AI Researcher',
   location: 'Russellville, Arkansas',
   email: contactAddress,
+  phone: '+1 (214) 907-4368',
   linkedin: 'https://www.linkedin.com/in/rachit-bhusal/',
   github: 'https://github.com/rachit-bhusal',
   intro:
@@ -15,7 +16,7 @@ export const jobs = [
     'Arkansas Tech University',
     'Graduate Research Assistant',
     'Jan 2026 – present',
-    'I work with Dr. Robin Ghosh on computer vision for aquaculture. I help prepare image datasets, evaluate classifiers and connect the models to AquaScan’s Flutter client and retrieval assistant.',
+    'With Dr. Robin Ghosh I built AquaScan, a Flutter app that combines a CNN with a retrieval assistant. On 700 held-out images across seven classes, the classifier reached 81.3% top-1 accuracy. I’m extending it to count and measure shrimp. With Dr. Nimma I study local pixel inconsistencies as evidence of image editing.',
     'Flutter · Python · ONNX Runtime · FastAPI',
   ],
   [
@@ -28,21 +29,21 @@ export const jobs = [
   [
     'Omnicom Media Group / Resolution Digital',
     'Frontend Developer',
-    'Feb 2024 – Sep 2025',
-    'I worked with designers and engineers on sites for H&R Block, Bingo Industries, Clean Energy Council Australia and Torrens University. I integrated third-party APIs and led conversion experiments for Torrens University.',
+    'Feb 2024 – Aug 2024',
+    'I built web applications and integrated third-party APIs for H&R Block and Torrens University.',
     'VWO · Web APIs',
   ],
   [
-    'OLE Nepal',
+    'Open Learning Exchange (OLE Nepal)',
     'Software Developer',
-    'Aug – Dec 2023',
+    'Dec 2022 – Mar 2023',
     'I turned storyboards into interactive E-Paath lessons for grades 1–3. I built the screens and connected sound, animation and asset loading.',
     'JavaScript · SoundJS · PreloadJS · Handlebars · jQuery',
   ],
   [
     'MeroSiksha / Level 9 Technologies',
-    'Frontend Developer',
-    'Aug 2021 – Aug 2022',
+    'Frontend Developer Intern',
+    'Aug 2021 – Feb 2022',
     'I built reusable learning components, connected them to REST endpoints and tested student workflows end to end.',
     'Next.js · TypeScript · Tailwind CSS · Cypress',
   ],
@@ -58,30 +59,23 @@ export const education = [
   [
     'Arkansas Tech University',
     'MS in Information Technology',
-    'Russellville, Arkansas · Fall 2025 – present',
+    'Russellville, Arkansas · Aug 2025 – Dec 2027 (expected)',
     'Graduate research in computer vision, machine learning and aquaculture. I serve as Vice President of the Graduate Student Council, where I help plan academic and social events.',
   ],
   [
     'London Metropolitan University',
     'BSc (Honours) in Computing',
-    'Graduated October 2022',
+    'Nov 2019 – Dec 2022',
     'I earned my degree through Islington College in Kathmandu, Nepal.',
-  ],
-  [
-    'Islington College',
-    'Computing · London Metropolitan University',
-    'Kathmandu, Nepal',
-    'My final-year work explored sentiment analysis of product reviews using React, Node.js and MySQL.',
   ],
 ] as const
 export const skills = {
   Languages: 'Python, JavaScript, TypeScript, SQL, Dart',
-  Interfaces: 'React, Next.js, Tailwind CSS, HTML5, CSS, Flutter, Cypress',
-  Services: 'FastAPI, REST APIs, Node.js, Express, AWS',
   'AI & vision':
-    'Deep learning, CNN, ANN, SNN, NLP, LLMs, RAG, YOLO, SAM 3, TensorFlow, PyTorch, OpenCV, scikit-learn, ONNX Runtime',
-  Data: 'Oracle Database, Database administration, GoldenGate, MySQL, FAISS',
-  Tools: 'Git, GitHub, VS Code, Google Colab, Jupyter, LaTeX, Overleaf',
+    'Deep learning, CNNs, YOLOv11, SAM 3, OpenCV, PyTorch, TensorFlow, scikit-learn, ONNX Runtime, NLP, LLMs, RAG',
+  'Web & mobile': 'React, Next.js, Flutter, FastAPI, Node.js, Express.js, REST APIs, Tailwind CSS',
+  'Data & cloud': 'MySQL, Oracle Database, FAISS, AWS',
+  Tools: 'Git, GitHub, Google Colab, Jupyter Notebook, LaTeX, Overleaf',
 }
 export type Study = {
   slug: string
@@ -128,12 +122,12 @@ export const studies: Study[] = [
       'Kesava Manikanta Chirumamilla, Robin Ghosh, Abdus Salam Siddique, Rachit Bhusal, Nitish Kumar Sankurabhukta, Yathish Ramena, Ayushma Sharma',
     year: 2026,
     doi: '10.1109/UEMCON70256.2026.11775546',
-    status: 'Published · IEEE UEMCON 2026',
+    status: 'Published & presented · IEEE UEMCON 2026',
     abstract:
       'The edges of a bowl and reflections can confuse a counting model. We tested whether restricting the image to water improves counts of young shrimp.',
     method:
       'SAM 3 isolates water. YOLO11x segments individual shrimp. Each accepted mask contributes one count, and an ellipse fitted to its outline gives a length in pixels.',
-    role: 'Co-author on the collaborative counting and measurement study. I investigated measurement reliability in a follow-up study.',
+    role: 'Co-author and presenter. I used SAM 3 with the prompt “water” to mask the background before YOLOv11 segmentation. I investigated measurement reliability in a follow-up study.',
     result:
       '707 source images, 2,051 after augmentation and 154 test images. Precision was 98.3%, recall 89.8% and F1 93.9%. Water gating reduced mean absolute counting error from 13.0 to 3.8 shrimp per image on this split.',
     tools: 'SAM 3 · YOLO11x-seg · OpenCV · Ellipse fitting',
@@ -196,7 +190,7 @@ export const studies: Study[] = [
       'A convincing image edit can still leave a local mismatch in noise or compression. I’m exploring how to locate those inconsistencies and show which signals support each decision.',
     method:
       'Compare neighboring regions using noise, frequency, compression, edges and illumination. Combine the evidence in a localization heatmap.',
-    role: 'I’m developing the analysis approach and designing a custom dataset for controlled edits.',
+    role: 'I’m reviewing image authentication methods with Dr. Nimma, developing the analysis approach and designing a custom dataset for controlled edits.',
     tools: 'Digital image forensics · Computer vision · Frequency analysis',
   },
 ]

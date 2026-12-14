@@ -1,17 +1,18 @@
 import * as T from 'three'
 import type { Rider } from './ride'
-import { ground, type Point } from './places.ts'
+import { ground, places, type Point } from './places.ts'
 export const views = ['Trail', 'Isometric', 'Cinematic', 'Orbit', 'Top down']
 export function rig(canvas: HTMLCanvasElement, rider: Rider, reduce: MediaQueryList) {
   const camera = new T.PerspectiveCamera(49, 1, 0.028, 120)
   let view = 0,
     range = 1,
     az = 0,
-    el = 0.276,
+    el = 0.205,
     px = 0,
     py = 0,
     skip = false,
     drag = false,
+    pointer = -1,
     held = false,
     follow = false,
     delay = 0
@@ -21,12 +22,12 @@ export function rig(canvas: HTMLCanvasElement, rider: Rider, reduce: MediaQueryL
     direction = new T.Vector3(),
     desired = new T.Quaternion(),
     rotation = new T.Quaternion()
-  let boom = 2.55,
-    pitch = 0.276
+  let boom = 3.34,
+    pitch = 0.205
   const reset = () => {
     view = 0
     az = rider.angle + Math.PI
-    el = 0.276
+    el = 0.205
     held = false
     delay = 0
     range = 1
@@ -34,17 +35,18 @@ export function rig(canvas: HTMLCanvasElement, rider: Rider, reduce: MediaQueryL
   }
   function down(e: PointerEvent) {
     skip = false
-    if (!follow) return
+    if (!follow || drag) return
+    pointer = e.pointerId
     px = e.clientX
     py = e.clientY
     drag = true
     canvas.setPointerCapture(e.pointerId)
   }
   function move(e: PointerEvent) {
-    if (!drag) return
+    if (!drag || pointer !== e.pointerId) return
     if (Math.hypot(e.clientX - px, e.clientY - py) < 3 && !skip) return
     skip = true
-    delay = 1.9
+    delay = 0.7
     if (view !== 0 && view !== 3) view = 3
     az += (px - e.clientX) * 0.006
     el = T.MathUtils.clamp(el + (e.clientY - py) * 0.006, 0.08, 1.495)
@@ -57,7 +59,9 @@ export function rig(canvas: HTMLCanvasElement, rider: Rider, reduce: MediaQueryL
       range = T.MathUtils.clamp(range + e.deltaY * 0.001, 0.65, 1.62)
     }
   }
-  function up() {
+  function up(e: PointerEvent) {
+    if (pointer !== e.pointerId) return
+    pointer = -1
     drag = false
   }
   canvas.addEventListener('pointerdown', down)
@@ -90,24 +94,43 @@ export function rig(canvas: HTMLCanvasElement, rider: Rider, reduce: MediaQueryL
     }
     if (!drag && !held) {
       if (delay > 0) delay -= dt
-      else if (view === 0) {
+      else if (
+        view === 0 &&
+        (Math.abs(rider.speed) > 0.04 || Math.abs(rider.turnRate) > 0.1 || delay === -1)
+      ) {
         az = heading + Math.PI
-        el = T.MathUtils.damp(el, 0.276, 2, dt)
+        if (Math.abs(rider.speed) > 0.04) delay = 0
+        el = T.MathUtils.damp(el, 0.205, 2, dt)
       }
     }
     const wide = view === 4 || view === 1
+    let arrival = 0
+    if (view === 0 && !held && !drag && delay <= 0)
+      for (const p of places) {
+        if (p.id === 'home') continue
+        const dx = p.x - pos.x,
+          dz = p.z - pos.z
+        const facing = -dx * Math.sin(az) - dz * Math.cos(az)
+        if (facing > 0.2) {
+          const close = 1 - T.MathUtils.smoothstep(Math.hypot(dx, dz), 3.25, 6.8)
+          arrival = Math.max(
+            arrival,
+            close * T.MathUtils.smoothstep(facing, 0.2, 1.8) * Math.min(1, p.h / 4),
+          )
+        }
+      }
     const theta = [az, -0.5, az + 0.94, az, 0][view]
-    const tilt = [el, 0.78, 0.17, el, 1.563][view]
+    const tilt = [el - 0.143 * arrival, 0.78, 0.17, el, 1.563][view]
     desired.setFromAxisAngle(axis, theta)
     rotation.slerp(desired, init || reduce.matches ? 1 : 1 - Math.exp(-dt * (drag ? 18 : 6.4)))
     pitch = T.MathUtils.damp(pitch, tilt, drag ? 18 : 7, dt)
     direction.copy(forward).applyQuaternion(rotation)
-    const y = ground(pos.x, pos.z) + 0.525
+    const y = ground(pos.x, pos.z) + 0.73 + arrival * 0.38
     if (init || Math.hypot(focus.x - pos.x, focus.z - pos.z) > 3.2) focus.set(pos.x, y, pos.z)
     focus.x = T.MathUtils.damp(focus.x, pos.x, 24, dt)
     focus.z = T.MathUtils.damp(focus.z, pos.z, 24, dt)
     focus.y = T.MathUtils.damp(focus.y, y, 8, dt)
-    const dist = [2.55, 8.2, 3.1, 2.76, 18][view] * range * (portrait ? 1.23 : 1)
+    const dist = [3.34 + arrival * 0.76, 8.2, 3.1, 2.76, 18][view] * range * (portrait ? 1.23 : 1)
     // Only shorten the boom. The mount's vertical gait cycle and ground normals never rotate this frame.
     let limit = dist
     if (!wide)
@@ -133,9 +156,13 @@ export function rig(canvas: HTMLCanvasElement, rider: Rider, reduce: MediaQueryL
     camera,
     frame,
     reset,
+    release() {
+      drag = false
+      pointer = -1
+    },
     toggle() {
       held = !held
-      delay = 0
+      delay = -1
     },
     get locked() {
       return held

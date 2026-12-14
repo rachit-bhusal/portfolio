@@ -191,10 +191,10 @@ try {
   await p.keyboard.press('Escape')
   await click(a('exit'))
   await click('.intro [data-page=cv]')
-  await p.waitForSelector('#pdf canvas:nth-child(2)')
+  await p.waitForSelector('#pdf canvas')
   await click(a('plus'))
   assert.equal(await p.locator('#scale').innerText(), '125%')
-  await p.selectOption('.viewer select', '0')
+  assert.equal(await p.locator('.cvlinks a[download]').getAttribute('download'), 'Rachit_Bhusal_CV.pdf')
   await p.waitForFunction(() => document.querySelectorAll('#pdf canvas').length === 1)
   await p.keyboard.press('Escape')
   await p.goto(base + '/recruiter')
@@ -213,7 +213,7 @@ try {
   await form.locator('[name=email]').fill('test@example.com')
   await form.locator('textarea').fill('Testing an example message.')
   await form.locator('button').click()
-  assert.match(await form.locator('output a').getAttribute('href'), /^mailto:rbhusal@atu.edu/)
+  assert.match(await form.locator('output a').getAttribute('href'), /^mailto:rachitbhusal@gmail.com/)
   for (const s of studies) {
     const r = await p.goto(base + '/research/' + s.slug)
     assert.equal(r.status(), 200)
@@ -239,7 +239,7 @@ try {
     }
   }
   await p.goto(base + '/cv')
-  await p.waitForSelector('#pdf canvas:nth-child(2)')
+  await p.waitForSelector('#pdf canvas')
   await click(a('full'))
   await p.waitForFunction(() => !!document.fullscreenElement)
   await click(a('full'))
@@ -265,8 +265,8 @@ try {
     }
   })
   await click(a('print'))
-  assert.equal(await p.evaluate(() => window.printPages), 2)
-  for (const el of await p.locator('.cvlinks a').all()) {
+  assert.equal(await p.evaluate(() => window.printPages), 1)
+  for (const el of await p.locator('.cvlinks a[download]').all()) {
     const pending = p.waitForEvent('download')
     await el.click()
     const d = await pending

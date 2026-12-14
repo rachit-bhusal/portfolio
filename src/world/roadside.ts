@@ -50,14 +50,14 @@ export function breeze(scene: T.Object3D) {
   const points = Array.from({ length: 176 }, () => {
     const a = rand() * Math.PI * 2,
       r = rand() * 0.074 + 0.865
-    return [10 * Math.sin(a) * r, 7.36 * Math.cos(a) * r]
+    return [15 * Math.sin(a) * r, 12 * Math.cos(a) * r]
   })
   return (t: number) => {
     for (let i = 0; i < 176; i++) {
       const [x, z] = points[i]
-      pivot.position.set(x, 0.104, z)
+      pivot.position.set(x, ground(x, z) + 0.061, z)
       pivot.rotation.set(0.13, 0, 0.24 * Math.sin(t * 3 + x * 4 + z))
-      pivot.scale.setScalar(Math.abs(z) < 1.04 || Math.abs(x + 2.7) < 1.33 ? 0 : 1)
+      pivot.scale.setScalar(Math.abs(z) < 1.04 || Math.abs(x - 8.5) < 1.33 ? 0 : 1)
       pivot.updateMatrix()
       grass.setMatrixAt(i, pivot.matrix)
       if (i < 34) {

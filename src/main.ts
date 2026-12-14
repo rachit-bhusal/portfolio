@@ -1,5 +1,6 @@
-import { bindMap, dock } from './navigation'
+import { bindMap, dock, options } from './navigation'
 import { home, flat, content, btn, icon, name, sections } from './ui'
+import { places } from './world/places'
 import { studies } from './profile'
 import { setup } from './extras'
 const $ = <T extends HTMLElement = HTMLElement>(q: string) => document.querySelector<T>(q)!
@@ -14,6 +15,11 @@ let time = 0,
   failed = false,
   pending = ''
 const title = document.title
+let release = () => {},
+  deadzone = 0.12
+const shifts = new Set<string>()
+const controlKey = (e: KeyboardEvent) =>
+  /^Key[WASDH]$/.test(e.code) ? e.code.slice(3).toLowerCase() : e.key.toLowerCase()
 if (
   !isHome &&
   path !== 'recruiter' &&
@@ -42,7 +48,10 @@ function fallback() {
   $('[data-action=settings]').hidden = true
 }
 function visit(id: string) {
-  panel.innerHTML = `<div class="paneltop"><h2 id="panelTitle">${id.startsWith('research/') ? 'Research' : id === 'map' ? 'Destinations' : name(id)}</h2>${btn('close', 'Close')}</div><div class="inside">${content(id)}</div>`
+  const dest = places.find((p) => id === 'destination/' + p.id)
+  release()
+  panel.classList.toggle('drawer', id === 'menu')
+  panel.innerHTML = `<div class="paneltop"><h2 id="panelTitle">${dest ? dest.name : id.startsWith('research/') ? 'Research' : id === 'map' ? 'Destinations' : name(id)}</h2>${btn('close', 'Close')}</div><div class="inside">${dest ? `<p class="kicker">${dest.district}</p><div class="destOptions">${options(dest.id)}</div>` : content(id)}</div>`
   panel.classList.toggle('wide', id === 'cv')
   if (!panel.open) panel.showModal()
   panel.scrollTop = 0
@@ -55,6 +64,14 @@ function visit(id: string) {
   }
   if (world) world.active = false
   if (id === 'settings') {
+    const dead = $<HTMLInputElement>('#deadzone'),
+      continuous = $<HTMLInputElement>('#continuous')
+    dead.value = String(deadzone * 100)
+    dead.oninput = () => (deadzone = +dead.value / 100)
+    continuous.checked = !!world?.ride.pad.continuous
+    continuous.onchange = () => {
+      if (world) world.ride.pad.continuous = continuous.checked
+    }
     const range = $<HTMLInputElement>('#distance')
     if (world) range.value = String(world.controls.range * 100)
     range.oninput = () => {
@@ -137,7 +154,20 @@ document.addEventListener('click', async (e) => {
     visit(page)
     return
   }
+  if (el.dataset.guided) {
+    close()
+    world?.trip(el.dataset.guided, false, true)
+    return
+  }
   if (el.dataset.fast) {
+    if (world && !matchMedia('(prefers-reduced-motion: reduce)').matches)
+      stage.animate(
+        [
+          { opacity: 0, filter: 'blur(7px)' },
+          { opacity: 1, filter: 'blur(0)' },
+        ],
+        { duration: 480 },
+      )
     const id = el.dataset.fast
     close()
     if (world) world.trip(id, true)
@@ -145,7 +175,14 @@ document.addEventListener('click', async (e) => {
     return
   }
   if (go) {
-    trip(go)
+    if (
+      world &&
+      go !== 'home' &&
+      (el.closest('.drawer') || el.classList.contains('pin')) &&
+      !matchMedia('(prefers-reduced-motion: reduce)').matches
+    )
+      visit('destination/' + go)
+    else trip(go)
     return
   }
   if (el.id === 'near') {
@@ -155,6 +192,9 @@ document.addEventListener('click', async (e) => {
     return
   }
   switch (action) {
+    case 'neigh':
+      world?.neigh()
+      break
     case 'explore':
       trip('explore')
       break
@@ -237,7 +277,18 @@ if (isHome) {
       return
     }
     if (!world || panel.open || e.metaKey || e.ctrlKey || e.altKey) return
-    const k = e.key.toLowerCase()
+    const k = controlKey(e)
+    if (k === 'tab' && world.mode && !$('#swap').hidden) {
+      e.preventDefault()
+      $('#swap').click()
+      return
+    }
+    if (k === 'h') {
+      if (!e.repeat) world.neigh()
+      return
+    }
+    if (k === 'shift') shifts.add(e.code)
+    if (e.shiftKey) world.ride.keys.add('shift')
     if (e.repeat && ['m', 'c', 'n', 'e', 'v', ' ', 'f', 'r'].includes(k)) return
     if (k === 'm') {
       visit('map')
@@ -290,37 +341,93 @@ if (isHome) {
     }
   })
   window.addEventListener('keyup', (e) => {
-    if (e.key !== ' ') world?.ride.keys.delete(e.key.toLowerCase())
+    const k = controlKey(e)
+    if (k === 'shift') {
+      shifts.delete(e.code)
+      if (shifts.size) return
+    }
+    if (k !== ' ') world?.ride.keys.delete(k)
   })
-  window.addEventListener('blur', () => world?.ride.stop())
+  const stick = $('#stick'),
+    knob = $('#stick i'),
+    padArea = $('#padArea')
+  let steering = -1,
+    sprinting = -1
+  function center() {
+    steering = -1
+    if (world) Object.assign(world.ride.pad, { x: 0, z: 0 })
+    stick.style.translate = ''
+    knob.style.transform = ''
+  }
+  const gallop = $('[data-key=shift]')
+  function slow() {
+    sprinting = -1
+    if (world) world.ride.pad.sprint = false
+    gallop.classList.remove('running')
+  }
+  release = () => {
+    shifts.clear()
+    center()
+    slow()
+    world?.controls.release()
+    world?.ride.pause()
+  }
+  window.addEventListener('blur', release)
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) release()
+  })
+  window.addEventListener('orientationchange', release)
   for (const el of document.querySelectorAll<HTMLElement>('[data-key]')) {
     el.onpointerdown = (e) => {
       e.preventDefault()
+      if (el === gallop && sprinting >= 0) return
       el.setPointerCapture(e.pointerId)
-      world?.ride.keys.add(el.dataset.key!)
+      if (el === gallop && world) {
+        sprinting = e.pointerId
+        world.ride.pad.sprint = true
+        el.classList.add('running')
+      } else world?.ride.keys.add(' ')
     }
-    el.onlostpointercapture = () => {
-      if (el.dataset.key !== ' ') world?.ride.keys.delete(el.dataset.key!)
-    }
+    el.onlostpointercapture =
+      el.onpointerup =
+      el.onpointercancel =
+        (e: PointerEvent) => {
+          if (e.pointerId === sprinting) slow()
+        }
   }
-  const stick = $('#stick')
-  const update = (e: PointerEvent) => {
-    if (!world || !stick.hasPointerCapture(e.pointerId)) return
+  function update(e: PointerEvent) {
+    if (!world || e.pointerId !== steering) return
     const box = stick.getBoundingClientRect(),
       x = e.clientX - box.left - box.width / 2,
       z = e.clientY - box.top - box.height / 2
-    const size = Math.max(36, Math.hypot(x, z))
-    Object.assign(world.ride.pad, { x: x / size, z: z / size })
-    $('#stick i').style.transform = 'translate(' + (36 * x) / size + 'px,' + (36 * z) / size + 'px)'
+    const radius = box.width * 0.33,
+      mag = Math.hypot(x, z),
+      len = Math.max(radius, mag)
+    const gain =
+      Math.max(0, (Math.min(1, mag / radius) - deadzone) / (1 - deadzone)) / Math.max(mag, 0.001)
+    Object.assign(world.ride.pad, { x: x * gain, z: z * gain })
+    knob.style.transform = 'translate(' + (radius * x) / len + 'px,' + (radius * z) / len + 'px)'
   }
-  stick.onpointerdown = (e) => {
-    stick.setPointerCapture(e.pointerId)
-    update(e)
-  }
-  stick.onpointermove = update
-  stick.onlostpointercapture = () => {
-    if (world) Object.assign(world.ride.pad, { x: 0, z: 0 })
-    $('#stick i').style.transform = ''
+  for (const area of [padArea, stick]) {
+    area.onpointerdown = (e) => {
+      if (steering >= 0) return
+      e.preventDefault()
+      steering = e.pointerId
+      area.setPointerCapture(steering)
+      if (area === padArea) {
+        const b = stick.getBoundingClientRect()
+        stick.style.translate =
+          e.clientX - b.left - b.width / 2 + 'px ' + (e.clientY - b.top - b.height / 2) + 'px'
+      }
+      update(e)
+    }
+    area.onpointermove = update
+    area.onpointerup =
+      area.onpointercancel =
+      area.onlostpointercapture =
+        (e: PointerEvent) => {
+          if (e.pointerId === steering) center()
+        }
   }
   import('./world')
     .then(({ createWorld }) => {

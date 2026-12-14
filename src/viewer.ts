@@ -4,12 +4,11 @@ import { file } from './ui'
 GlobalWorkerOptions.workerSrc = worker
 export function viewer(box: HTMLElement) {
   const pdf = box.querySelector<HTMLElement>('#pdf')!,
-    select = box.querySelector('select')!,
     scale = box.querySelector('span')!
   let zoom = 1,
     task: ReturnType<typeof getDocument> | undefined,
     version = 0
-  const url = () => file(select.value === '1') + '.pdf'
+  const url = () => file
   async function refresh() {
     const n = ++version
     scale.textContent = Math.round(zoom * 100) + '%'
@@ -28,7 +27,7 @@ export function viewer(box: HTMLElement) {
         canvas.width = viewport.width
         canvas.height = viewport.height
         canvas.style.width = width + 'px'
-        canvas.setAttribute('aria-label', select.selectedOptions[0].text + ' page ' + i)
+        canvas.setAttribute('aria-label', 'CV' + ' page ' + i)
         await page.render({ canvas, viewport }).promise
         pages.push(canvas)
       }
@@ -36,13 +35,6 @@ export function viewer(box: HTMLElement) {
     } catch {
       if (n === version) pdf.innerHTML = '<a href="' + url() + '">Open PDF directly ↗</a>'
     }
-  }
-  select.onchange = () => {
-    void task?.destroy()
-    task = undefined
-    zoom = 1
-    pdf.scrollTop = 0
-    void refresh()
   }
   box.onclick = async (e) => {
     const a = (e.target as Element).closest('button')?.dataset.action
@@ -57,7 +49,7 @@ export function viewer(box: HTMLElement) {
       box.append(frame)
       const doc = frame.contentDocument!,
         win = frame.contentWindow!
-      doc.title = select.selectedOptions[0].text + ' · Rachit Bhusal'
+      doc.title = 'CV' + ' · Rachit Bhusal'
       doc.head.innerHTML =
         '<style>@page{size:letter;margin:0}body{margin:0}canvas{width:8.5in;height:11in;display:block;break-after:page}canvas:last-child{break-after:auto}</style>'
       for (const source of pdf.querySelectorAll('canvas')) {

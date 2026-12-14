@@ -1,266 +1,263 @@
 import * as T from 'three'
-import { Batch, pi, randomizer, red, timber, slate, white, glass, cyan, gold } from './kit'
-import { campus, house } from './models'
-import { road, incline, tau } from './places'
-import { banner, label } from './details'
-import { trails } from './trail'
-export function district(side: number, surface: T.Material) {
-  const group = new T.Group(),
-    b = new Batch(),
-    details = new Batch(),
-    lit = new Batch(),
-    west = side === -1,
-    center = 18 * side
-  group.name = west ? 'Himalayan Pass' : 'University waterfront'
-  const anim: ((t: number) => void)[] = [],
-    rand = randomizer(west ? 7821 : 6398)
-  const obstacles: number[][] = []
-  const chunk = new T.Group(),
-    cutaway = new Batch()
-  const rim = (i: number, k = 1, y = 0) => [
-    center + 7.6 * k * Math.sin((i * tau) / 64),
-    y,
-    6.8 * k * Math.cos((i * tau) / 64),
-  ]
-  // Terraced headland
-  for (let j = 0; j < 64; j++) {
-    const p = rim(j),
-      q = rim(j + 1)
-    b.tri([center, 0, 0], p, q, '#a4a766')
-    b.quad(p, q, rim(j + 1, 0.99, -0.28), rim(j, 0.99, -0.28), '#609644')
-    b.quad(
-      rim(j, 0.99, -0.28),
-      rim(j + 1, 0.99, -0.28),
-      rim(j + 1, 0.88, -1.84),
-      rim(j, 0.88, -1.84),
-      ['#b8663e', '#d0794c', '#ac5c39'][j % 3],
-    )
-    b.tri(rim(j, 0.88, -1.84), rim(j + 1, 0.88, -1.84), [center, -2.49, 0], '#904739')
-  }
-  if (west) {
-    for (let j = 0; j < 32; j++) {
-      const a = -6.3 + (j * 12.6) / 32,
-        d = a + 12.6 / 32
-      const z = (u: number) => 6.78 * Math.sqrt(1 - (u / 7.6) ** 2)
-      const p = (x: number, v: number) => [center + x, incline(center + x, v) + 0.004, v]
-      b.quad(p(a, 1.1), p(d, 1.1), p(d, 3.7), p(a, 3.7), '#a6a564')
-      b.quad(p(a, 3.7), p(d, 3.7), p(d, z(d)), p(a, z(a)), '#b5a862')
-      b.quad(p(a, z(a)), p(d, z(d)), [center + d, -0.06, z(d)], [center + a, -0.06, z(a)], '#c47c4a')
-    }
-    for (const u of [-6.3, 6.3])
-      b.quad(
-        [center + u, 0, 1.1],
-        [center + u, 0.74, 3.7],
-        [center + u, 0.74, 3.79],
-        [center + u, 0, 3.79],
-        '#9b7655',
-      )
-  }
-  const path = (t: number, s: number, y = 0.05) => {
-    const p = road(t, side),
-      x = p.x + Math.sin(t) * s,
-      z = p.z + Math.cos(t) * s
-    return [x, y + incline(x, z), z]
-  }
-  group.add(trails(surface, side))
-  b.box(side * 12.01, 0.48, 1.04, 0.069, 0.96, 0.069, timber)
-  const sign = label(
-    group,
-    west ? 'VILLAGE →' : '← CAMPUS',
-    side * 11.954,
-    0.87,
-    1.13,
-    0.97,
-    '#643e27',
-    (-side * pi) / 2,
-  )
-  // The post backs the lettering when approaching from the other side.
-  sign.material.side = T.FrontSide
-  b.box(side * 11.99, 0.87, 1.13, 0.062, 0.247, 1.05, timber)
-  for (let j = 0; j < 58; j++) {
-    const a = rand() * tau
-    if (Math.abs(Math.cos(a)) < 0.24 || (!west && Math.cos(a) < -0.53) || (west && Math.cos(a) < -0.82))
-      continue
-    const [x, y, z] = path(a, 1.41 + rand() * 0.56)
-    const h = 0.41 + rand() * 1.14
-    obstacles.push([x, z, h * 0.13])
-    b.tube(x, y + 0.18, z, 0.06, 0.42, timber)
-    b.tube(x, y + h * 0.54, z, h * 0.31, h, '#4b5b38', 0.009, 7)
-    details.tube(x, y + h * 0.78, z, h * 0.225, h * 0.78, '#5a6b3f', 0.008, 7)
-  }
-  if (west) {
-    house(b, -20, -1.32, 1.18, red)
-    house(b, -18, -2.21, 0.76, slate)
-    house(b, -21.31, -0.04, 0.73, red)
-    label(group, 'MOMO', -20, 1.21, -0.48, 1.38, '#943426')
-    const cafe = new Batch()
-    house(cafe, -16.3, 2, 0.97, red)
-    const shop = cafe.mesh()
-    shop.position.y = 0.42
-    group.add(shop)
-    b.box(-16.3, 0.21, 2, 1.6, 0.44, 1.4, timber)
-    label(group, 'CHIYA', -16.3, 1.47, 2.78, 1.23, '#275749')
-    for (let i = -4; i <= 4; i++)
-      details.box(-16.3 + i * 0.155, 1.232, 2.76, 0.111, 0.111, 0.046, i % 2 ? white : red, 0, pi / 4)
-    b.box(-16, 1.07, -1.22, 2.07, 2.14, 1.41, slate)
-    for (let i = 0; i < 4; i++) {
-      b.box(-16, 0.38 + i * 0.46, -1.22, 2.159, 0.29, 1.44, glass)
-      for (let j = -3; j <= 3; j++)
-        lit.box(-16 + 0.28 * j, 0.38 + i * 0.46, -0.478, 0.188, 0.15, 0.05, i % 2 ? cyan : '#ffde7e')
-    }
-    label(group, '</>  STUDIO', -16, 2.04, -0.45, 1.84)
-    b.tube(-18, 0.076, 0, 0.888, 0.151, white, 0.888, 26)
-    b.tube(-18, 0.164, 0, 0.78, 0.09, '#77af42', 0.78, 26)
-    b.tube(-18, 0.64, 0, 0.53, 0.89, '#8e4032', 0.33, 8)
-    b.tube(-18, 1.23, 0, 0.65, 0.45, slate, 0.04, 8)
-    // Road cut and arched tunnel
-    for (const s of [-1, 1]) {
-      cutaway.box(-18, 1.04, -4.46 + s * 1.24, 3.91, 2.08, 0.42, '#756d62')
-      cutaway.tube(-18, 2.91, -4.44 + s * 0.63, 2.24, 2, '#6f7b80', 0.74, 9)
-      cutaway.tube(-18, 4.16, -4.44 + s * 0.63, 1.09, 1.29, '#fffafa', 0.07, 9)
-      for (let j = 0; j < 9; j++) {
-        const a = ((j + 0.5) * pi) / 9
-        cutaway.box(
-          -18 + s * 1.966,
-          1.06 + Math.sin(a) * 1.03,
-          -4.44 + Math.cos(a) * 1.03,
-          0.255,
-          0.36,
-          0.39,
-          '#dbc8aa',
-          0,
-          0,
-          -a,
-        )
+import { Batch, pi, slate, white, gold, red, timber, cyan, glass } from './kit'
+import { campus, house, temple, lab } from './models'
+import { label, banner } from './details'
+import { places, ground, distance, type Point } from './places'
+import { troop } from './troop'
+import { island } from './island'
+
+export function district(group: T.Group, soil: T.Material) {
+  const landscape = island(group, soil)
+  const regions = places.map((p) => {
+    const local = new T.Group(),
+      b = new Batch(),
+      anim: ((t: number) => void)[] = []
+    local.position.set(p.x, ground(p.x, p.z) - 0.012, p.z)
+    local.rotation.y = p.rotation
+    local.name = p.id
+    group.add(local)
+    const sign = (text: string, y: number, z: number, width: number, color = '#174e45', x = 0) =>
+      label(local, text, x, y, z, width, color)
+    const arch = (w: number, h: number, depth: number) => {
+      b.box(0, h / 2, 0, w * 2, h, depth * 2, '#ad6247')
+      b.box(0, h + 0.035, 0, w * 2 + 0.21, 0.16, depth * 2 + 0.12, slate)
+      for (let i = -2; i <= 2; i++) {
+        const x = i * w * 0.384
+        b.box(x, 0.54, depth, 0.27, 0.79, 0.065, glass)
+        b.box(x, 0.56, depth + 0.039, 0.021, 0.78, 0.02, gold)
+        b.box(x, 0.91, depth + 0.038, 0.36, 0.06, 0.09, white)
+        b.box(x - 0.18, 0.49, depth + 0.05, 0.055, 0.98, 0.12, white)
       }
-      cutaway.box(-18 + s * 1.13, 1.97, -4.44, 0.44, 0.036, 0.15, '#ffcb81')
+      b.box(0, 0.06, depth + 0.04, w * 2, 0.12, 0.28, '#d3b28a')
     }
-    cutaway.box(-18, 2.11, -4.46, 3.89, 0.23, 2.42, '#847567')
-    b.beam([-23.4, 5.12, -3.41], [-12.6, 7.12, -3.41], 0.027, slate)
-    for (const s of [-1, 1]) {
-      const x = -18 + s * 5.4
-      obstacles.push([x, -3.41, 0.12])
-      b.tube(x, 3.06 + s * 0.5, -3.41, 0.054, 6.12 + s, slate)
-    }
-    const cabin = new Batch()
-    cabin.box(0, 0, 0, 0.68, 0.55, 0.5, red)
-    cabin.box(0, 0.065, 0, 0.695, 0.26, 0.521, glass)
-    cabin.box(0, 0.419, 0, 0.057, 0.31, 0.05, slate)
-    const cab = cabin.mesh()
-    group.add(cab)
-    anim.push((t) => {
-      const a = Math.sin(t * 0.44)
-      cab.position.set(-18 + 5 * a, 5.58 + 0.926 * a, -3.41)
-      cab.rotation.z = 0.044 * Math.cos(t)
-    })
-    b.tube(-19.9, 1.08, 5.86, 0.048, 0.68, slate)
-    b.tube(-19.9, 1.48, 5.86, 0.072, 0.52, slate, 0.136, 12, 0, 0, 1.26)
-    for (const x of [-21.52, -20.22]) b.box(x, 0.46, 1.31, 0.086, 0.92, 0.074, slate)
-    b.box(-20.87, 0.885, 1.31, 1.36, 0.089, 0.09, slate)
-    label(group, 'GYM', -20.87, 1.22, 1.3, 0.87)
-    anim.push(banner(group, b, -21.32, 2.82, -0.67, true, 1.03))
-  } else {
-    campus(b, 16.22, -1.36)
-    label(group, 'STUDENT COUNCIL', 16.22, 0.404, -0.308, 0.78, '#155645')
-    b.box(19.66, 0.94, -1.48, 2.51, 1.88, 1.81, '#ae4d32')
-    for (let j = 0; j < 5; j++) b.box(18.8 + j * 0.425, 0.92, -0.55, 0.27, 1.48, 0.09, glass)
-    b.box(19.66, 1.91, -1.48, 2.74, 0.12, 2.05, white)
-    label(group, 'LIBRARY', 19.66, 1.75, -0.46, 1.76, '#155645')
-    anim.push(banner(group, b, 17.82, 3.21, -0.35, false, 1.45))
-    for (let j = 0; j < 10; j++) {
-      const x = 14.31 + j * 0.815,
-        h = 1.1 + rand() * 3.61
-      const z = -6.07 + Math.abs(j - 4.5) * 0.19
-      b.box(x, h / 2, z, 0.78, h, 0.78, j % 2 ? slate : glass)
-      b.box(x, h + 0.15, z, 0.46, 0.3, 0.52, '#9cb2c2')
-      for (let k = 0.3; k < h; k += 0.35)
-        for (const s of [-1, 1])
-          lit.box(x + s * 0.176, k, z + 0.4, 0.135, 0.144, 0.02, rand() > 0.35 ? '#ffd985' : '#77bbd5')
-    }
-    // Aquaculture lake and tank
-    b.tube(18, 0.06, 1.7, 1.78, 0.12, '#50cbc7', 1.78, 32)
-    b.tube(18, 0.12, 1.7, 1.54, 0.08, '#238cb5', 1.54, 32)
-    b.box(19.9, 0.37, 1.7, 1.83, 0.74, 1.04, slate)
-    b.box(19.9, 0.76, 1.7, 1.94, 0.114, 1.12, white)
-    const tank = new T.Mesh(
-      new T.BoxGeometry(1.83, 0.84, 1.04),
-      new T.MeshStandardMaterial({
-        color: '#35e8fc',
-        transparent: true,
-        opacity: 0.36,
-        roughness: 0.16,
-        depthWrite: false,
-      }),
-    )
-    tank.position.set(19.9, 1.22, 1.7)
-    group.add(tank)
-    label(group, 'AQUASCAN', 19.9, 0.49, 2.23, 1.47)
-    b.tube(15.86, 0.42, 1.65, 0.69, 0.84, white)
-    b.tube(15.86, 0.86, 1.65, 0.61, 0.064, '#3086b4')
-    for (let i = 0; i < 7; i++)
-      details.ball(
-        15.86 + 0.42 * Math.cos(i * 3),
-        0.916,
-        1.65 + 0.34 * Math.sin(i * 1.1),
-        0.108,
-        0.038,
-        0.037,
-        '#ff9688',
-      )
-    for (let j = 0; j < 4; j++) {
-      const f = new Batch()
-      f.ball(0, 0, 0, 0.136, 0.078, 0.062, j % 2 ? gold : red)
-      f.tri([-0.11, 0, 0], [-0.207, 0.083, 0], [-0.207, -0.083, 0], red)
-      f.ball(0.096, 0.018, 0.037, 0.019, 0.019, 0.019, slate)
-      const fish = f.mesh()
-      group.add(fish)
-      anim.push((t) => {
-        const a = j * 1.48 + t * 1.14
-        fish.position.set(19.9 + 0.623 * Math.sin(a), 1.02 + j * 0.131, 1.7 + 0.29 * Math.cos(a))
-        fish.rotation.y = a
-      })
-      const ripple = new T.Mesh(
-        new T.RingGeometry(0.44, 0.465, 32),
-        new T.MeshBasicMaterial({ color: '#b3ffff', transparent: true }),
-      )
-      ripple.rotation.x = -pi / 2
-      ripple.position.set(18, 0.172, 1.7)
-      group.add(ripple)
-      anim.push((t) => {
-        const a = (t * 0.23 + j * 0.25) % 1
-        ripple.scale.setScalar(a * 3.25)
-        ripple.material.opacity = 1 - a
-      })
-    }
-    for (const x of [16, 19.2]) {
-      b.tube(x, 1.44, 5.59, 0.105, 2.88, white, 0.061)
-      const fan = new Batch()
-      for (let j = 0; j < 3; j++) {
-        const a = (j * tau) / 3
-        fan.box(Math.cos(a) * 0.46, Math.sin(a) * 0.46, 0, 0.932, 0.086, 0.07, white, 0, a)
+    switch (p.id) {
+      case 'about':
+        temple(b, 0, 0)
+        anim.push(banner(local, b, -1.08, 3.36, 1.03, true, 0.84))
+        for (const x of [-0.3, 0.3]) b.box(0.7 + x, 0.58, 1.19, 0.05, 0.88, 0.05, timber)
+        b.box(0.7, 1.04, 1.19, 0.71, 0.06, 0.07, timber)
+        b.tube(0.7, 0.85, 1.2, 0.16, 0.25, gold, 0.061, 14)
+        b.ball(0.7, 0.711, 1.2, 0.047, 0.05, 0.047, slate)
+        for (let j = -6; j < 7; j++)
+          for (let k = 0; k < 5; k++)
+            b.box(
+              j * 0.4,
+              0.007,
+              1.37 + k * 0.25,
+              0.389,
+              0.021,
+              0.241,
+              (j + k) % 2 ? '#c39275' : '#ca997a',
+            )
+        break
+      case 'home':
+        b.box(0, 0.76, 0, 0.107, 1.57, 0.11, '#68432d')
+        ;['↑  NEPAL', 'ATU  →', '←  STUDIO', '↓  AI LAB'].forEach((txt, i) => {
+          const y = 1.39 - i * 0.244,
+            x = (i % 2 ? 1 : -1) * 0.071
+          b.box(x, y, 0.06, 1.14, 0.234, 0.073, '#603921')
+          sign(txt, y, 0.099, 1, i % 2 ? '#865536' : '#784628', x)
+        })
+        break
+      case 'tea':
+      case 'namaste': {
+        house(b, 0, 0, 1, '#703c2e')
+        for (const side of [-1, 1]) {
+          for (let j = -2; j <= 2; j++)
+            b.box(side * 0.49 + 0.068 * j, 0.605, 0.69, 0.026, 0.5, 0.04, '#552e24')
+          for (const h of [0.38, 0.6, 0.83]) b.box(side * 0.49, h, 0.69, 0.36, 0.034, 0.04, '#502b23')
+        }
+        sign(p.id === 'tea' ? 'CHIYA' : 'MOMO', 1.108, 0.819, 1.04, '#953926')
+        for (let i = -5; i <= 5; i++)
+          b.box(i * 0.137, 0.95, 0.71, 0.083, 0.083, 0.026, i % 2 ? white : red, 0, pi / 4)
+        const steam = new T.InstancedMesh(
+            new T.IcosahedronGeometry(0.111),
+            new T.MeshBasicMaterial({
+              color: '#fff5df',
+              transparent: true,
+              opacity: 0.26,
+              depthWrite: false,
+            }),
+            6,
+          ),
+          d = new T.Object3D()
+        steam.frustumCulled = false
+        local.add(steam)
+        anim.push((t) => {
+          for (let i = 0; i < 6; i++) {
+            const u = (i / 6 + t * 0.32) % 1
+            d.position.set(0.39 + u * u * 0.41, 1.77 + u, -0.21 + 0.052 * Math.sin(t + i))
+            d.scale.setScalar(0.4 + Math.sin(u * pi))
+            d.updateMatrix()
+            steam.setMatrixAt(i, d.matrix)
+          }
+          steam.instanceMatrix.needsUpdate = true
+        })
+        break
       }
-      fan.ball(0, 0, 0, 0.114, 0.11, 0.09, red)
-      const rotor = fan.mesh()
-      rotor.position.set(x, 2.88, 5.7)
-      group.add(rotor)
-      anim.push((t) => (rotor.rotation.z = t * 1.8))
+      case 'education':
+        campus(b, 0, 0)
+        anim.push(banner(local, b, -1.79, 2.95, 0.81, false, 1.04))
+        sign('ARKANSAS TECH', 0.432, 1.05, 0.743)
+        break
+      case 'research':
+        lab(b, 0, 0)
+        sign('VISION LAB', 1.226, 1.48, 1.09, '#143650')
+        break
+      case 'new-york':
+        for (let i = -3; i <= 3; i++) {
+          const h = [1.65, 2.49, 1.94, 3.48, 2.43, 2.99, 2.18][i + 3]
+          b.box(i * 0.51, h / 2, -0.38, 0.488, h, 0.89, i % 2 ? '#47586e' : '#71655a')
+          for (let j = 1; j < h * 6; j++)
+            for (const s of [-1, 1])
+              b.box(
+                i * 0.51 + s * 0.106,
+                j / 6,
+                0.08,
+                0.129,
+                0.073,
+                0.032,
+                (j + i + s) % 3 ? '#ffcd79' : '#9eb6c1',
+              )
+          if (i === 0 || i === 2) {
+            b.box(i * 0.51, h + 0.13, -0.38, 0.34, 0.3, 0.58, white)
+            b.tube(i * 0.51, h + 0.51, -0.38, 0.119, 0.69, gold, 0.008)
+          }
+        }
+        b.box(0, 0.486, 0.58, 3.62, 0.987, 1.058, '#264556')
+        sign('IEEE UEMCON  2026', 0.77, 1.119, 1.95, '#1c354e')
+        for (let i = -3; i <= 3; i++) b.box(i * 0.44, 0.277, 1.12, 0.378, 0.52, 0.03, glass)
+        anim.push(banner(local, b, -1.56, 2.6, 1.1, false, 0.86))
+        break
+      case 'experience':
+        arch(2, 1.98, 0.932)
+        for (let i = 0; i < 4; i++) {
+          const x = i * 0.98 - 1.47
+          b.box(x, 1.424, 0.95, 0.88, 0.59, 0.1, slate)
+          b.box(x, 1.424, 1.006, 0.807, 0.5, 0.04, '#275065')
+          for (let j = 0; j < 4; j++)
+            b.box(
+              x - 0.093,
+              j * 0.061 + 1.35,
+              1.031,
+              j % 2 ? 0.372 : 0.512,
+              0.023,
+              0.012,
+              j % 2 ? gold : cyan,
+            )
+          sign(
+            ['Omnicom', 'OLE Nepal', 'MeroSiksha', 'YoungInnovations'][i],
+            1.11,
+            1.039,
+            0.946,
+            '#542d22',
+            x,
+          )
+        }
+        sign('ENGINEERING', 2, 1.009, 1.65, '#1d3946')
+        break
+      case 'leadership':
+      case 'cv':
+        arch(1, 1.53, 0.716)
+        b.box(0, 1.674, 0, 2.12, 0.079, 1.579, gold)
+        sign(p.id === 'cv' ? 'LIBRARY · CV' : 'STUDENT COUNCIL', 1.315, 0.732, 1.7)
+        break
+      case 'contact':
+        house(b, 0, 0, 1, '#95442c')
+        sign('POST OFFICE', 1.136, 0.798, 1.2, '#702f24')
+        break
+      case 'outlook':
+        b.tube(0, 0.45, 0, 0.068, 0.91, slate)
+        b.tube(0, 0.93, 0, 0.104, 0.75, timber, 0.145, 14, 0, 0, 1.31)
+        b.tube(0, 1.04, 0.382, 0.151, 0.067, gold, 0.162, 14, 0, 0, 1.31)
+        anim.push(banner(local, b, -0.57, 2, 0.12, true, 0.6))
+        break
+      case 'gym':
+        for (let i = -1; i < 2; i++) b.tube(i * 0.91, 0.684, 0, 0.044, 1.36, slate)
+        b.box(0, 1.32, 0, 1.9, 0.063, 0.06, gold)
+        sign('GYM', 1.34, 0.047, 0.67)
+        break
+
+      default: {
+        const fish = p.id.endsWith('aquascan'),
+          shrimp = p.id.endsWith('counting')
+        b.box(0, 0.32, 0, 2, 0.65, 1.1, slate)
+        b.box(0, 0.95, -0.14, 2, 0.86, 0.81, fish || shrimp ? '#258793' : '#253249')
+        b.box(0, 1.4, 0, 2.04, 0.11, 1.18, white)
+        sign(fish ? 'AquaScan' : shrimp ? 'Shrimp · YOLOv11' : p.name, 0.424, 0.56, 1.76, '#102a42')
+        for (const s of [-1, 1]) b.box(0.947 * s, 0.983, 0.447, 0.059, 0.852, 0.062, slate)
+        if (fish || shrimp) {
+          const school = new Batch()
+          for (let i = 0; i < 5; i++) {
+            const x = i * 0.251 - 0.51,
+              y = 0.995 + Math.sin(i * 4) * 0.187
+            school.ball(x, y, 0.385, 0.124, shrimp ? 0.031 : 0.062, 0.041, i % 2 ? gold : white)
+            school.tri(
+              [x - 0.093, y, 0.385],
+              [x - 0.179, y + 0.061, 0.385],
+              [x - 0.179, y - 0.061, 0.385],
+              red,
+            )
+            school.ball(x + 0.073, y + 0.004, 0.426, 0.014, 0.014, 0.014, slate)
+            if (shrimp)
+              for (let j = 0; j < 4; j++)
+                school.beam(
+                  [x + 0.024 * j, y, 0.39],
+                  [x + 0.024 * j - 0.033, y - 0.07, 0.391],
+                  0.009,
+                  '#ffb794',
+                )
+          }
+          const batch = school.mesh()
+          local.add(batch)
+          anim.push((t) => {
+            batch.position.set(0.238 * Math.sin(t), 0.05 * Math.sin(3 * t), 0)
+          })
+        } else {
+          for (let i = -8; i <= 8; i++)
+            for (let j = -3; j < 4; j++) {
+              if (p.id === 'skills' && i % 3 === 0) continue
+              const active = p.id.includes('snn')
+                ? j === Math.round(Math.sin(i) * 2)
+                : (i - j) ** 2 + (j + 1) ** 2 < 9
+              b.box(
+                i * 0.097,
+                0.997 + j * 0.082,
+                0.293,
+                0.08,
+                0.068,
+                0.019,
+                active ? gold : (i * j) % 3 ? '#376380' : cyan,
+              )
+            }
+        }
+      }
     }
-  }
-  const tunnel = west ? cutaway.mesh() : undefined
-  if (tunnel) group.add(tunnel)
-  const lights = lit.mesh(new T.MeshBasicMaterial({ vertexColors: true }))
-  chunk.add(details.mesh())
-  group.add(b.mesh(), chunk, lights)
-  return {
-    group,
-    obstacles,
-    update(t: number, dark: number, near: boolean, pos: { x: number; z: number }) {
-      if (tunnel) tunnel.visible = !(pos.z < -3 && Math.abs(pos.x + 18) < 2.96)
-      chunk.visible = near
-      ;(lights.material as T.MeshBasicMaterial).color.setScalar(
-        0.59 + dark * (1.4 + 0.12 * Math.sin(t * 2)),
-      )
-      if (near) anim.forEach((f) => f(t))
-    },
+    const shell = b.mesh()
+    shell.name = 'Facade'
+    local.add(shell)
+    return { p, local, anim }
+  })
+  const monkeys = troop(group)
+  const flight = new Batch()
+  flight.box(0, 0, 0, 0.15, 0.11, 1.92, white)
+  flight.tube(0, 0, 0, 0.14, 1.55, white, 0.061, 9, 0, pi / 2)
+  flight.box(0.64, 0.14, 0, 0.18, 0.24, 0.05, red, 0, 0.3)
+  flight.box(0.65, 0.04, 0, 0.15, 0.05, 0.6, red)
+  const plane = flight.mesh()
+  group.add(plane)
+  let last = -1
+  return (t: number, pos: Point, wide: boolean) => {
+    for (const { p, local, anim } of regions) {
+      const d = distance(p, pos)
+      local.visible = wide || d < 27
+      if (d < 14 && t !== last) for (const run of anim) run(t)
+    }
+    if (t !== last) {
+      plane.position.set(34 - ((t * 2.23) % 68), 6.47, -11)
+      landscape(t)
+      monkeys(t, pos)
+    }
+    last = t
   }
 }

@@ -1,1 +1,31 @@
-{"cleanUrls":true,"trailingSlash":false,"headers":[{"source":"/(.*)","headers":[{"key":"X-Content-Type-Options","value":"nosniff"},{"key":"Referrer-Policy","value":"strict-origin-when-cross-origin"}]}]}
+{
+  "cleanUrls": true,
+  "trailingSlash": false,
+  "headers": [
+    {
+      "source": "/(.*)",
+      "headers": [
+        {
+          "key": "X-Content-Type-Options",
+          "value": "nosniff"
+        },
+        {
+          "key": "Referrer-Policy",
+          "value": "strict-origin-when-cross-origin"
+        }
+      ]
+    }
+  ],
+  "redirects": [
+    {
+      "source": "/cv/Rachit-Bhusal-Resume.pdf",
+      "destination": "/cv/Rachit_Bhusal_CV-9c64fb607381.pdf",
+      "permanent": false
+    },
+    {
+      "source": "/cv/Rachit-Bhusal-Academic-CV.pdf",
+      "destination": "/cv/Rachit_Bhusal_CV-9c64fb607381.pdf",
+      "permanent": false
+    }
+  ]
+}

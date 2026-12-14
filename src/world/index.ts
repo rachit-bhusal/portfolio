@@ -1,13 +1,13 @@
 import * as T from 'three'
-import { island } from './island'
+
 import { mount } from './motion'
 import { tracks } from './prints'
 import { vista, shade } from './prairie'
-import { trails, surface } from './trail'
+import { surface } from './trail'
 import { ground } from './places'
 import { clay } from './kit'
 import { places, distance } from './places'
-import { centerDetails } from './details'
+
 import { rig } from './camera'
 import { countryside } from './sound'
 import { direction, breeze } from './roadside'
@@ -42,16 +42,10 @@ export function createWorld(stage: HTMLElement, visit: (id: string) => void, fal
   const haze = new T.FogExp2('#ffdba1', 0.056)
   scene.fog = haze
   scene.add(world, hero.group, horse.mesh, shadow)
-  const land = island(world),
-    ride = riding(land.obstacles)
-  world.add(trails(soil, 0))
-  world.traverse((o) => {
-    o.castShadow = false
-  })
+  const ride = riding([])
   const wind = breeze(world),
     effects = tracks(world),
-    guide = direction(world),
-    details = centerDetails(world)
+    guide = direction(world)
   const audio = countryside(),
     updateHud = dashboard(stage)
   const strike = (x: number, z: number, a: number, v: number) => {
@@ -79,7 +73,7 @@ export function createWorld(stage: HTMLElement, visit: (id: string) => void, fal
       )
   }
   let physical: ReturnType<typeof import('./physics').physics> | undefined
-  let wings: ReturnType<typeof import('./districts').district>[] = []
+  let landscape: ReturnType<typeof import('./districts').district> | undefined
   let ready: Promise<void> | undefined,
     dead = false,
     request = 0
@@ -87,13 +81,13 @@ export function createWorld(stage: HTMLElement, visit: (id: string) => void, fal
     return (ready ??= Promise.all([import('./districts'), import('./physics')])
       .then(([{ district }, { physics }]) => {
         if (dead) return
-        wings = [district(-1, soil), district(1, soil)]
-        wings.forEach((w) => {
-          w.group.traverse((o) => {
-            o.castShadow = false
-          })
-          world.add(w.group)
-          ride.addObstacles(w.obstacles)
+        landscape = district(world, soil)
+        world.traverse((o) => {
+          o.castShadow =
+            o.name === 'Timber' ||
+            o.name === 'Canopy' ||
+            o.name === 'Facade' ||
+            o instanceof T.SkinnedMesh
         })
         physical = physics(world, ride)
         physical.visible(mode)
@@ -240,7 +234,7 @@ export function createWorld(stage: HTMLElement, visit: (id: string) => void, fal
     sun.intensity = 2.39 - 1.52 * dark - 0.26 * sunset
     sun.color.set('#ffe4b7').lerp(warm, sunset).lerp(night, dark)
     haze.color.set('#ffe4b9').lerp(warm, sunset).lerp(night, dark)
-    haze.density = mode ? 0.049 : 0.043
+    haze.density = mode ? 0.038 : 0.043
     world.visible = mode
     hero.group.visible = !mode
     const alpha = accumulator / step
@@ -264,19 +258,10 @@ export function createWorld(stage: HTMLElement, visit: (id: string) => void, fal
     shadow.scale.setScalar(mode ? 0.355 : 1)
     shadow.rotation.set(-Math.PI / 2, mode ? heading : -1.015, 0, 'YXZ')
     if (mode) {
-      wings.forEach((area, i) => {
-        const dx = Math.abs(pos.x - (i === 0 ? -18 : 18))
-        area.group.visible = dx < 25 || controls.name === 'Top down'
-        if (area.group.visible) area.update(t, dark, dx < 14 || controls.name === 'Top down', pos)
-      })
+      landscape?.(t, pos, controls.name === 'Top down')
       effects.update(dt)
       guide(ride, t)
-      if (Math.abs(pos.x) < 15) {
-        details(t, dark)
-        if (frame % 3 === 1) wind(t)
-        land.animate(t, dark)
-      }
-      land.clouds.forEach((m) => (m.visible = false))
+      if (frame % 3 === 1) wind(t)
       if (now - hudTime > 36 || arrived) {
         updateHud(ride, controls.name, theme, controls.locked)
         hudTime = now
@@ -325,13 +310,40 @@ export function createWorld(stage: HTMLElement, visit: (id: string) => void, fal
       return true
     })
     if (!hit) return
-    const p = places
-      .filter((p) => distance(p, hit.point) < (p.id === 'education' ? 1.8 : 1.6))
-      .sort((a, b) => distance(a, hit.point) - distance(b, hit.point))[0]
-    if (p) trip(p.id)
+    let landmark: T.Object3D | null = hit.object
+    while (landmark && landmark.parent !== world) landmark = landmark.parent
+    if (
+      landmark?.name === 'about' &&
+      Math.hypot(hit.point.x - 0.7, hit.point.z + 13.8) < 0.22 &&
+      Math.abs(hit.point.y - 1.76) < 0.21
+    ) {
+      audio.bell()
+      return
+    }
+    if (landmark?.name === 'experience' && hit.point.y > 1.01 && hit.point.y < 1.84) {
+      // Local x points south-to-north along the west-facing row of workstations.
+      const station = Math.round((1.47 - hit.point.z) / 0.98)
+      if (station >= 0 && station < 4) {
+        visit('experience')
+        const cards = document.querySelectorAll<HTMLDetailsElement>('#panel .inside details')
+        cards.forEach((card, i) => (card.open = i === station + 2))
+        cards[station + 2]?.scrollIntoView({ block: 'center' })
+        return
+      }
+    }
+    if (hit.object instanceof T.SkinnedMesh) {
+      visit('macaques')
+      return
+    }
+    const p =
+      places.find((p) => p.id === landmark?.name) ??
+      places
+        .filter((p) => distance(p, hit.point) < (p.id === 'education' ? 1.8 : 1.6))
+        .sort((a, b) => distance(a, hit.point) - distance(b, hit.point))[0]
+    if (p) visit('destination/' + p.id)
   }
-  function trip(id: string, fast = false) {
-    if (reduce.matches && !fast) {
+  function trip(id: string, fast = false, guided = false) {
+    if (reduce.matches && !fast && !guided) {
       if (id === 'home') explore(false)
       else visit(id)
       return
@@ -340,7 +352,8 @@ export function createWorld(stage: HTMLElement, visit: (id: string) => void, fal
     const ticket = ++request
     load().then(() => {
       if (ticket !== request || dead || !mode) return
-      ride.go(id, fast)
+      ride.go(id, fast, guided)
+      if (fast) controls.reset()
       previousX = ride.pos.x
       previousZ = ride.pos.z
       previousAngle = ride.angle
@@ -388,7 +401,7 @@ export function createWorld(stage: HTMLElement, visit: (id: string) => void, fal
   const visibility = () => {
     last = 0
     if (document.hidden) {
-      ride.stop()
+      ride.pause()
       audio.update(false, 0, 0)
     }
   }
@@ -404,7 +417,9 @@ export function createWorld(stage: HTMLElement, visit: (id: string) => void, fal
     configure,
     controls,
     reset,
-
+    neigh() {
+      if (audio.whinny()) horse.call()
+    },
     audio,
     resetWorld() {
       reset()
@@ -419,7 +434,7 @@ export function createWorld(stage: HTMLElement, visit: (id: string) => void, fal
       last = 0
       if (!on) {
         request++
-        ride.stop()
+        ride.pause()
         audio.update(false, 0, 0)
       }
     },
@@ -442,6 +457,7 @@ export function createWorld(stage: HTMLElement, visit: (id: string) => void, fal
       canvas.removeEventListener('webglcontextlost', fallback)
       scene.traverse((m) => {
         if (m instanceof T.Mesh || m instanceof T.Points) {
+          if (m instanceof T.SkinnedMesh && m !== horse.mesh) m.skeleton.dispose()
           m.geometry.dispose()
           if (m.material.map) m.material.map.dispose()
           m.material.dispose()

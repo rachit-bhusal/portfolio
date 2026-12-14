@@ -1,6 +1,6 @@
 import * as T from 'three'
 import { quarterHorse } from './quarterHorse.ts'
-import { ground, type Point } from './places.ts'
+import { ground, places, type Point } from './places.ts'
 import type { Rider } from './ride.ts'
 export type Strike = (x: number, z: number, angle: number, speed: number) => void
 const tau = 2 * Math.PI
@@ -60,6 +60,10 @@ export function mount() {
   const weights = [1, 0, 0, 0],
     contact = legs.map(() => true)
   let phase = 0,
+    lastRun = 0,
+    voice = 0,
+    look = 0,
+    idle = 0,
     amp = 0,
     previous = 0,
     wasAirborne = false,
@@ -101,7 +105,16 @@ export function mount() {
       weights[i] = T.MathUtils.damp(weights[i], Math.max(0, 1 - Math.abs(blend - i)), 13, dt)
       stride += weights[i] * gaits[i][1]
     }
-    phase = (phase + ((speed < 0 ? -travel : travel) * dt) / (unit * stride) + 1) % 1
+    const progress = r.progress ?? lastRun + speed * dt
+    const advance = Math.abs(progress - lastRun) < 0.38 ? progress - lastRun : 0
+    lastRun = progress
+    phase =
+      (phase +
+        (portrait
+          ? 0
+          : ((speed < 0 ? -1 : 1) * Math.hypot(advance, turn * 0.26 * dt)) / (unit * stride)) +
+        1) %
+      1
     for (let i = 0; i < 4; i++) {
       actions[i].time = phase
       actions[i].setEffectiveWeight(weights[i] * amp * (1 - jump * 0.85))
@@ -118,6 +131,14 @@ export function mount() {
     bones[neck].rotation.x += 0.044 * Math.sin(time * 1.21) + jump * 0.11 + stop * 0.52
     bones[neck].rotation.y = turn * 0.087 + 0.039 * Math.sin(time * 0.79)
     bones[head].rotation.x += 0.044 * Math.cos(time * 1.64)
+    voice = Math.max(0, voice - dt)
+    const call = Math.min(1, (2.68 - voice) * 5, voice * 1.25)
+    idle = travel > 0.08 || jump || portrait || call ? 0 : idle + dt
+    const graze = Math.max(0, Math.sin(idle * 0.57 - 2.9)) ** 3
+    bones[neck].rotation.x += graze * 0.87 - call * 0.32
+    bones[head].rotation.x += graze * 0.17 - call * (0.21 + 0.038 * Math.sin(voice * 25))
+    bones[rig.jaw].rotation.x =
+      call * (0.176 + 0.047 * Math.sin(voice * 23)) + 0.052 * graze * (1 + Math.sin(time * 6))
     bones[tail].rotation.set(
       0.064 * v + 0.064 * Math.sin(time * 2),
       0.18 * Math.sin(time * 1.8),
@@ -127,12 +148,30 @@ export function mount() {
     for (let i = 0; i < locks.length; i++)
       bones[locks[i]].rotation.x = 0.06 * Math.sin(time * 4 + i * 0.42) + 0.07 * v
     for (let i = 0; i < 2; i++) {
+      bones[rig.nostrils[i]].scale.y = 1 + call * 0.42 + v * 0.043 + 0.094 * Math.sin(time * 3.7)
+      bones[ears[i]].rotation.x = call * -0.49 + 0.31 * Math.max(0, Math.cos(time * 3.81 + i)) ** 18
+      bones[person.lids[i]].scale.y = 1 - 0.95 * Math.max(0, 1 - Math.abs((time % 4.09) - 2.14) * 12)
       bones[ears[i]].rotation.z = 0.16 * Math.sin(time * 2 + i * 1.6) + 0.17 * Math.sin(time * 5 + i)
       bones[eyes[i]].scale.y = 1 - 0.93 * Math.max(0, 1 - Math.abs((time % 4.87) - 1.43) * 11)
     }
-    bones[person.torso].rotation.x += 0.25 * jump + stop + 0.066 * land
+    let aim = 0,
+      best = 4.8
+    if (!portrait)
+      for (const p of places) {
+        const x = p.x - pos.x,
+          z = p.z - pos.z,
+          d = Math.hypot(x, z)
+        if (d < best && z * co + x * si > 0) {
+          aim = T.MathUtils.clamp(Math.atan2(x * co - z * si, x * si + z * co), -0.45, 0.45)
+          best = d
+        }
+      }
+    look = T.MathUtils.damp(look, aim, 3, dt)
+    bones[person.brim].rotation.x = bob * 0.32 + 0.018 * Math.sin(time * 2.5)
+    bones[person.torso].rotation.x += graze * 0.16 - call * 0.082 + 0.25 * jump + stop + 0.066 * land
     bones[person.torso].rotation.z = -turn * 0.052
-    bones[person.face].rotation.y = turn * 0.123 + 0.08 * Math.sin(time * 0.92) + (portrait ? 0.29 : 0)
+    bones[person.face].rotation.y =
+      look + turn * 0.123 + 0.08 * Math.sin(time * 0.92) + (portrait ? 0.29 : 0)
     bones[person.face].rotation.x += 0.026 * Math.sin(time * 1.71)
     const scale = portrait ? 1 : unit
     mesh.scale.setScalar(scale)
@@ -166,7 +205,10 @@ export function mount() {
       const wx = pos.x + unit * ((l.x + lateral) * co + offset * si),
         wz = pos.z + unit * (offset * co - (l.x + lateral) * si)
       const rise = portrait ? 0 : (ground(wx, wz) - alt) / unit - offset * Math.sin(grade)
-      const up = lift * amp + (l.front ? 0.362 : 0.23) * jump
+      const up =
+        (l.front && l.s > 0 ? 0.068 * Math.max(0, Math.sin(idle * 1.13 - 1.1)) ** 12 : 0) +
+        lift * amp +
+        (l.front ? 0.362 : 0.23) * jump
       // Two-link sagittal IK. Shift the scapula above full extension, keeping the toe on the sampled surface.
       const a = Math.hypot(l.y - l.jointY, l.jointZ - l.z),
         b = Math.hypot(l.jointY - 0.165, l.jointZ - l.z)
@@ -198,6 +240,9 @@ export function mount() {
   }
   return {
     mesh,
+    call() {
+      voice = 2.68
+    },
     update,
     dispose() {
       mixer.stopAllAction()

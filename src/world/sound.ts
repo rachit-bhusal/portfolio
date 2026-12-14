@@ -1,6 +1,23 @@
 import { deck, wet } from './trail'
 import { river } from './places'
 export function countryside() {
+  let call: HTMLAudioElement | undefined,
+    nextCall = 0
+  function whinny() {
+    const now = performance.now()
+    if (now < nextCall) return false
+    call ??= new Audio('/whinny.mp3')
+    nextCall = now + 2820
+    call.volume = 0.55
+    call.preservesPitch = false
+    call.playbackRate = 0.954 + Math.random() * 0.096
+    call.currentTime = 0
+    void call.play().catch(() => {
+      nextCall = 0
+    })
+    return true
+  }
+
   let ctx: AudioContext | undefined,
     master: GainNode,
     wind: GainNode,
@@ -59,6 +76,7 @@ export function countryside() {
     osc.stop(now + duration + 0.02)
   }
   function sound(x: number, z: number, v: number) {
+    if (document.hidden) call?.pause()
     if (!ctx || ctx.state !== 'running') return
     const wood = deck(x, z),
       mud = wet(x, z)
@@ -68,6 +86,7 @@ export function countryside() {
     if (Math.random() < 0.27) play(326, 199, 0.009, 0.131, 'triangle', 0.08)
   }
   function update(active: boolean, x: number, z: number) {
+    if (document.hidden) call?.pause()
     if (!ctx || ctx.state !== 'running') return
     const t = ctx.currentTime
     master.gain.setTargetAtTime(active ? 0.74 : 0, t, 0.09)
@@ -91,10 +110,27 @@ export function countryside() {
     }
   }
   return {
+    bell() {
+      const c = new AudioContext()
+      for (const f of [527, 1056, 1588, 2370]) {
+        const o = c.createOscillator(),
+          gain = c.createGain()
+        o.frequency.value = f
+        gain.gain.value = (0.05 * 527) / f
+        gain.gain.exponentialRampToValueAtTime(0.0001, c.currentTime + 2)
+        o.connect(gain)
+        gain.connect(c.destination)
+        o.start()
+        o.stop(c.currentTime + 2)
+        if (f === 527) o.onended = () => void c.close()
+      }
+    },
+    whinny,
     attach,
     update,
     sound,
     dispose() {
+      call?.pause()
       master?.disconnect()
       void ctx?.close()
     },
