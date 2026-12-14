@@ -1,3 +1,6 @@
+import { manhattan } from './manhattan'
+import { orchards, countrysideLife } from './pasture'
+import type { Climate } from '../climate'
 import * as T from 'three'
 import { Batch, pi, slate, white, gold, red, timber, cyan, glass } from './kit'
 import { campus, house, temple, lab } from './models'
@@ -7,7 +10,10 @@ import { troop } from './troop'
 import { island } from './island'
 
 export function district(group: T.Group, soil: T.Material) {
-  const landscape = island(group, soil)
+  const landscape = island(group, soil),
+    foliage = orchards(group),
+    wildlife = countrysideLife(group)
+  let city: ReturnType<typeof manhattan>
   const regions = places.map((p) => {
     const local = new T.Group(),
       b = new Batch(),
@@ -31,13 +37,42 @@ export function district(group: T.Group, soil: T.Material) {
       b.box(0, 0.06, depth + 0.04, w * 2, 0.12, 0.28, '#d3b28a')
     }
     switch (p.id) {
-      case 'about':
+      case 'about': {
         temple(b, 0, 0)
         anim.push(banner(local, b, -1.08, 3.36, 1.03, true, 0.84))
         for (const x of [-0.3, 0.3]) b.box(0.7 + x, 0.58, 1.19, 0.05, 0.88, 0.05, timber)
         b.box(0.7, 1.04, 1.19, 0.71, 0.06, 0.07, timber)
-        b.tube(0.7, 0.85, 1.2, 0.16, 0.25, gold, 0.061, 14)
-        b.ball(0.7, 0.711, 1.2, 0.047, 0.05, 0.047, slate)
+        const brass = new Batch(),
+          cloth = new Batch()
+        brass.tube(0, -0.19, 0, 0.16, 0.25, gold, 0.061, 14)
+        brass.ball(0, -0.329, 0, 0.047, 0.05, 0.047, slate)
+        const bell = brass.mesh()
+        bell.position.set(0.7, 1.04, 1.2)
+        for (let j = -14; j < 14; j++) {
+          const x = j * 0.372,
+            h = 2.96 + x * x * 0.037
+          cloth.beam([x, h, 0], [x + 0.372, 2.96 + (x + 0.372) ** 2 * 0.037, 0], 0.016, timber)
+          cloth.quad(
+            [x, h, 0],
+            [x + 0.32, h + x * 0.025, 0],
+            [x + 0.32, h - 0.28 + x * 0.025, 0],
+            [x, h - 0.28, 0],
+            ['#3d659e', white, red, '#299265', gold][(j + 15) % 5],
+          )
+        }
+        const prayer = cloth.mesh()
+        prayer.position.z = -1.15
+        local.add(bell, prayer)
+        anim.push((t) => {
+          bell.rotation.z = 0.11 * Math.sin(t * 1.76)
+          prayer.rotation.x = 0.061 * Math.cos(t * 2)
+        })
+        for (const x of [-3.75, 3.75]) {
+          b.tube(x, 0.15, -0.11, 0.55, 0.28, '#a69278', 0.61, 16)
+          b.tube(x, 0.304, -0.11, 0.511, 0.038, '#348896', 0.511, 16)
+          b.tube(x, 0.56, -0.11, 0.112, 0.52, '#9e8970', 0.08, 10)
+          b.ball(x, 0.9, -0.11, 0.134, 0.136, 0.134, white)
+        }
         for (let j = -6; j < 7; j++)
           for (let k = 0; k < 5; k++)
             b.box(
@@ -50,6 +85,7 @@ export function district(group: T.Group, soil: T.Material) {
               (j + k) % 2 ? '#c39275' : '#ca997a',
             )
         break
+      }
       case 'home':
         b.box(0, 0.76, 0, 0.107, 1.57, 0.11, '#68432d')
         ;['↑  NEPAL', 'ATU  →', '←  STUDIO', '↓  AI LAB'].forEach((txt, i) => {
@@ -97,6 +133,7 @@ export function district(group: T.Group, soil: T.Material) {
       }
       case 'education':
         campus(b, 0, 0)
+        anim.push(campusWalk(local, b))
         anim.push(banner(local, b, -1.79, 2.95, 0.81, false, 1.04))
         sign('ARKANSAS TECH', 0.432, 1.05, 0.743)
         break
@@ -105,29 +142,7 @@ export function district(group: T.Group, soil: T.Material) {
         sign('VISION LAB', 1.226, 1.48, 1.09, '#143650')
         break
       case 'new-york':
-        for (let i = -3; i <= 3; i++) {
-          const h = [1.65, 2.49, 1.94, 3.48, 2.43, 2.99, 2.18][i + 3]
-          b.box(i * 0.51, h / 2, -0.38, 0.488, h, 0.89, i % 2 ? '#47586e' : '#71655a')
-          for (let j = 1; j < h * 6; j++)
-            for (const s of [-1, 1])
-              b.box(
-                i * 0.51 + s * 0.106,
-                j / 6,
-                0.08,
-                0.129,
-                0.073,
-                0.032,
-                (j + i + s) % 3 ? '#ffcd79' : '#9eb6c1',
-              )
-          if (i === 0 || i === 2) {
-            b.box(i * 0.51, h + 0.13, -0.38, 0.34, 0.3, 0.58, white)
-            b.tube(i * 0.51, h + 0.51, -0.38, 0.119, 0.69, gold, 0.008)
-          }
-        }
-        b.box(0, 0.486, 0.58, 3.62, 0.987, 1.058, '#264556')
-        sign('IEEE UEMCON  2026', 0.77, 1.119, 1.95, '#1c354e')
-        for (let i = -3; i <= 3; i++) b.box(i * 0.44, 0.277, 1.12, 0.378, 0.52, 0.03, glass)
-        anim.push(banner(local, b, -1.56, 2.6, 1.1, false, 0.86))
+        city = manhattan(local, b)
         break
       case 'experience':
         arch(2, 1.98, 0.932)
@@ -247,17 +262,80 @@ export function district(group: T.Group, soil: T.Material) {
   const plane = flight.mesh()
   group.add(plane)
   let last = -1
-  return (t: number, pos: Point, wide: boolean) => {
+  return (
+    t: number,
+    pos: Point,
+    wide: boolean,
+    env: Climate,
+    neigh: number,
+    speed: number,
+    low: boolean,
+  ) => {
     for (const { p, local, anim } of regions) {
       const d = distance(p, pos)
       local.visible = wide || d < 27
       if (d < 14 && t !== last) for (const run of anim) run(t)
     }
-    if (t !== last) {
+    if (t !== last || t === 0) {
       plane.position.set(34 - ((t * 2.23) % 68), 6.47, -11)
       landscape(t)
-      monkeys(t, pos)
+      foliage(env)
+      wildlife(t, pos, env, low)
+      if (Math.hypot(pos.x - 13.2, pos.z + 10.7) < 19) city(t, env, low)
+      monkeys(t, pos, neigh, speed, low)
+      plane.visible = env.storm < 0.6
     }
     last = t
+  }
+}
+
+// A pair of students on the sidewalk. One instanced mesh for all moving parts.
+function campusWalk(local: T.Group, b: Batch) {
+  b.box(0, 0.019, 1.38, 5.36, 0.03, 0.46, '#c7b28e')
+  for (const sign of [-1, 1]) {
+    for (let j = 0; j < 6; j++)
+      b.ball((0.54 + j * 0.221) * sign, 0.14, 0.991, 0.169, 0.161, 0.139, '#506337')
+  }
+  const people = new T.InstancedMesh(new T.BoxGeometry(), new T.MeshLambertMaterial(), 18)
+  const dummy = new T.Object3D(),
+    offset = new T.Object3D(),
+    tint = new T.Color()
+  people.frustumCulled = false
+  people.visible = false
+  local.add(people)
+  let n = 0
+  function part(x: number, y: number, z: number, w: number, h: number, d: number, c: string, tilt = 0) {
+    offset.position.set(x, y, z)
+    offset.scale.set(w, h, d)
+    offset.rotation.z = tilt
+    offset.updateMatrix()
+    offset.matrix.premultiply(dummy.matrix)
+    people.setMatrixAt(n, offset.matrix)
+    if (!people.visible) people.setColorAt(n, tint.set(c))
+    n++
+  }
+  return (t: number) => {
+    n = 0
+    for (let i = 0; i < 2; i++) {
+      const u = t * 0.196 + i * 0.156,
+        pace = Math.cos(u),
+        step = Math.sin(t * 8 + i * 2.7) * pace,
+        shirt = i ? '#205d51' : '#9d4936'
+      dummy.position.set(2.41 * Math.sin(u), 0.034 + 0.011 * step * step, 1.31 + 0.146 * i)
+      dummy.rotation.y = pi * (0.5 - 0.5 * Math.tanh(12 * pace))
+      dummy.scale.setScalar(i ? 0.95 : 1)
+      dummy.updateMatrix()
+      part(0, 0.266, 0, 0.099, 0.18, 0.129, shirt)
+      part(-0.068, 0.262, 0, 0.058, 0.149, 0.12, '#884d26')
+      part(0.012, 0.409, 0, 0.099, 0.109, 0.098, i ? '#ac6741' : '#d99a6c')
+      part(-0.003, 0.455, 0, 0.112, 0.046, 0.111, '#382619')
+      part(-0.036, 0.427, 0, 0.039, 0.059, 0.109, '#382619')
+      for (const side of [-1, 1]) {
+        part(step * 0.036 * side, 0.093, 0.032 * side, 0.045, 0.186, 0.05, slate, 0.41 * step * side)
+        part(-step * 0.024 * side, 0.263, 0.078 * side, 0.046, 0.171, 0.036, shirt, -0.296 * step * side)
+      }
+    }
+    people.visible = true
+    people.instanceMatrix.needsUpdate = true
   }
 }

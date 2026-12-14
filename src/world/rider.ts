@@ -12,6 +12,7 @@ export function horseman(sk: Skin, root: number, poll: number) {
     hair = '#171619',
     brass = '#e9b35a',
     scarf = '#ae3031'
+  const arms: number[][] = []
   const hands: number[] = [],
     lids: number[] = []
   // Contoured wool pad and cantle, with inlaid edging.
@@ -116,30 +117,33 @@ export function horseman(sk: Skin, root: number, poll: number) {
   for (let j = 0; j < 3; j++)
     oval(torso, brass, [0, 1.877 + 0.055 * j, 0.107 + j * 0.007], [0.009, 0.009, 0.006])
   for (const s of [-1, 1]) {
-    const hand = bone('Wrist' + s, [s * 0.134, 1.918, 0.397], torso)
+    const shoulder = bone('Shoulder' + s, [s * 0.207, 2.109, 0.01], torso)
+    const elbow = bone('Elbow' + s, [s * 0.257, 1.89, 0.116], shoulder)
+    const hand = bone('Wrist' + s, [s * 0.134, 1.918, 0.397], elbow)
+    arms.push([shoulder, elbow, hand])
     hands.push(hand)
     tube(
-      torso,
+      shoulder,
       shirt,
       [
-        [s * 0.15, 2.132, 0.003, 0.072, 0.078],
+        [s * 0.15, 2.132, 0.003, 0.072, 0.078, torso, 0.89],
         [s * 0.207, 2.109, 0.01, 0.087, 0.086],
         [s * 0.251, 1.96, 0.05, 0.063, 0.064],
-        [s * 0.257, 1.89, 0.116, 0.067, 0.067],
-        [s * 0.213, 1.898, 0.222, 0.058, 0.059, hand, 0.34],
-        [s * 0.159, 1.911, 0.339, 0.041, 0.045, hand, 0.81],
+        [s * 0.257, 1.89, 0.116, 0.067, 0.067, elbow, 0.5],
+        [s * 0.213, 1.898, 0.222, 0.058, 0.059, elbow, 1],
+        [s * 0.159, 1.911, 0.339, 0.041, 0.045, hand, 1],
         [s * 0.149, 1.913, 0.36, 0.046, 0.048, hand, 1],
       ],
       12,
     )
     oval(hand, skin, [s * 0.133, 1.918, 0.39], [0.048, 0.051, 0.066])
     cord(
-      hand,
+      s === -1 ? torso : hand,
       belt,
       0.01,
       [
-        [s * 0.127, 1.92, 0.398],
-        [s * 0.198, 1.74, 0.623],
+        [0.127, 1.92, 0.398],
+        [s * 0.198, 1.823, 0.623],
         [s * 0.216, 1.597, 0.87],
         [s * 0.171, 1.561, 1.159],
         [s * 0.123, 1.558, 1.399],
@@ -234,7 +238,7 @@ export function horseman(sk: Skin, root: number, poll: number) {
     oval(face, hair, [s * 0.077, 2.446, 0.115], [0.035, 0.014, 0.034], -0.2, s * 0.22)
     for (let j = 0; j < 3; j++)
       oval(
-        torso,
+        arms[s === -1 ? 0 : 1][0],
         '#dfb98f',
         [s * 0.252, 1.957 + j * 0.031, 0.044],
         [0.066, 0.009, 0.069],
@@ -295,5 +299,5 @@ export function horseman(sk: Skin, root: number, poll: number) {
     18,
   )
   oval(brim, brass, [0, 2.501, 0.179], [0.025, 0.019, 0.006])
-  return { hip, torso, face, hands, lids, brim }
+  return { hip, torso, face, arms, hands, lids, brim }
 }

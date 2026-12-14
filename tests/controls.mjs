@@ -20,6 +20,7 @@ try {
   })
   await p.goto(base)
   await p.waitForSelector('#stage.ready')
+  await p.click('[data-action=audio]')
   await p.click('[data-action=explore]')
   const pace = (g) =>
     p.waitForFunction((g) => document.querySelector('#pace').textContent === g, g, { timeout: 5500 })
@@ -105,7 +106,7 @@ try {
     orbit.x -= 99
     await touch('touchMove', joy, orbit)
     await pace('Canter')
-    await p.screenshot({ path: (process.env.BASE_URL?'tmp/':'docs/')+'touch-' + width + '.png' })
+    await p.screenshot({ path: (process.env.BASE_URL ? 'tmp/' : 'docs/') + 'touch-' + width + '.png' })
     await touch('touchCancel')
     await pace('Rest')
     assert(!(await p.evaluate(() => scrollX || scrollY)))

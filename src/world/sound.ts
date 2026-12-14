@@ -1,3 +1,4 @@
+import type { Climate } from '../climate'
 import { deck, wet } from './trail'
 import { river } from './places'
 export function countryside() {
@@ -6,8 +7,10 @@ export function countryside() {
   function whinny() {
     const now = performance.now()
     if (now < nextCall) return false
-    call ??= new Audio('/whinny.mp3')
     nextCall = now + 2820
+    if (!ctx || ctx.state !== 'running') return true
+    call ??= new Audio('/whinny.mp3')
+
     call.volume = 0.55
     call.preservesPitch = false
     call.playbackRate = 0.954 + Math.random() * 0.096
@@ -22,6 +25,9 @@ export function countryside() {
     master: GainNode,
     wind: GainNode,
     water: GainNode,
+    rain: GainNode,
+    regional = 0,
+    local: Climate | undefined,
     noise: AudioBuffer,
     next = 0,
     bird = 0,
@@ -52,6 +58,7 @@ export function countryside() {
     for (let i = 0; i < samples.length; i++) samples[i] = Math.random() * 2 - 1
     wind = rustle(355)
     water = rustle(2350)
+    rain = rustle(7700)
   }
   function play(
     hz: number,
@@ -75,6 +82,38 @@ export function countryside() {
     osc.start(now)
     osc.stop(now + duration + 0.02)
   }
+  let lastRope = -1
+  function noiseHit(freq: number, dur: number, level: number, pan = 0, delay = 0) {
+    if (!ctx || ctx.state !== 'running') return
+    const t = ctx.currentTime + delay,
+      src = ctx.createBufferSource(),
+      filter = ctx.createBiquadFilter(),
+      gain = ctx.createGain(),
+      p = ctx.createStereoPanner()
+    src.buffer = noise
+    filter.type = 'bandpass'
+    filter.frequency.value = freq * (0.91 + Math.random() * 0.2)
+    filter.frequency.exponentialRampToValueAtTime(freq * 0.4, t + dur)
+    p.pan.value = pan
+    gain.gain.value = 0.00001
+    gain.gain.linearRampToValueAtTime(level, t + dur * 0.29)
+    gain.gain.exponentialRampToValueAtTime(0.00001, t + dur)
+    src.connect(filter).connect(gain).connect(p).connect(master)
+    src.start(t, Math.random() * 0.42, dur)
+  }
+  function rope(event: string, power = 1) {
+    if (!ctx || ctx.state !== 'running' || (ctx.currentTime - lastRope < 0.094 && event !== 'snap'))
+      return
+    lastRope = ctx.currentTime
+    const hard = event === 'snap' || event === 'catch'
+    noiseHit(
+      hard ? 3500 : event === 'spin' ? 1470 : 2400,
+      hard ? 0.129 : 0.34,
+      power * (event === 'snap' ? 0.235 : 0.129),
+      event === 'return' ? 0.43 : -0.22,
+    )
+    if (hard || event === 'draw') play(hard ? 290 : 202, hard ? 101 : 118, 0.031, 0.16, 'triangle')
+  }
   function sound(x: number, z: number, v: number) {
     if (document.hidden) call?.pause()
     if (!ctx || ctx.state !== 'running') return
@@ -82,23 +121,47 @@ export function countryside() {
       mud = wet(x, z)
     play(wood ? 249 : mud ? 82 : 135, 54, 0.04 + v * 0.014, wood ? 0.175 : 0.113, 'triangle')
     play(wood ? 770 : 486, 138, 0.018, 0.056, 'triangle', 0.019)
+    if (local && local.rain + local.cover + local.fall > 0.3)
+      noiseHit(local.cover > 0.3 ? 2700 : local.rain > 0.3 ? 1100 : 4600, 0.18, 0.085)
     if (mud) play(214, 550, 0.027, 0.14, 'sine', 0.066)
     if (Math.random() < 0.27) play(326, 199, 0.009, 0.131, 'triangle', 0.08)
   }
-  function update(active: boolean, x: number, z: number) {
+  function update(active: boolean, x: number, z: number, s?: Climate) {
     if (document.hidden) call?.pause()
     if (!ctx || ctx.state !== 'running') return
     const t = ctx.currentTime
     master.gain.setTargetAtTime(active ? 0.74 : 0, t, 0.09)
     if (!active) return
-    wind.gain.setTargetAtTime(0.046 + 0.016 * Math.cos(t), t, 0.32)
+    local = s
+    rain.gain.setTargetAtTime(0.083 * (s?.rain ?? 0), t, 0.51)
+    wind.gain.setTargetAtTime(
+      0.036 + 0.054 * (s?.storm ?? 0) + 0.02 * (s?.winter ?? 0) + 0.012 * Math.cos(t),
+      t,
+      0.42,
+    )
+    if (s && t > regional) {
+      regional = t + 3 + Math.random() * 5
+      if (Math.hypot(x - 13, z + 11) < 6) {
+        noiseHit(420, 1.44, 0.16, -0.46)
+        play(235, 196, 0.009, 0.49)
+      } else if (z < -9) {
+        play(780, 774, 0.019, 2.4)
+        play(1540, 1532, 0.009, 1.69)
+        play(820, 1430, 0.012, 0.139, 'triangle', 0.47)
+      } else if (s.rain > 0.35) {
+        noiseHit(4200, 0.15, 0.067, 0.47)
+        play(1300, 850, 0.004, 0.12)
+      } else if (s.summer > 0.3 || s.night > 0.6) {
+        for (let j = 0; j < 6; j++) play(3890, 4170, 0.0035, 0.08, 'sine', 0.105 * j)
+      } else if (s.fall > 0.3) noiseHit(4300, 1.21, 0.076, 0.48)
+    }
     water.gain.setTargetAtTime(0.056 * Math.max(0, 1 - Math.abs(x - river(z)) / 2.3), t, 0.16)
     if (t > next) {
       const hz = [146.83, 220, 293.66, 369.99, 329.63, 246.94, 196, 220][note++ % 8]
       for (let i = 1; i <= 4; i++) play(hz * i, hz * i * 0.999, 0.017 / i, 2.7 / i)
       next = t + [1.21, 1.14, 2.55, 0.69][note % 4]
     }
-    if (t > bird) {
+    if (t > bird && s && s.storm + s.winter + s.night < 0.55) {
       bird = t + 9 + Math.random() * 14
       play(1700, 2670, 0.008, 0.18)
       play(2370, 1600, 0.006, 0.221, 'sine', 0.23)
@@ -110,20 +173,16 @@ export function countryside() {
     }
   }
   return {
+    quiet() {
+      call?.pause()
+    },
+    rope,
+    thunder(delay: number) {
+      noiseHit(134, 1.48, 0.42, -0.52, delay)
+    },
     bell() {
-      const c = new AudioContext()
-      for (const f of [527, 1056, 1588, 2370]) {
-        const o = c.createOscillator(),
-          gain = c.createGain()
-        o.frequency.value = f
-        gain.gain.value = (0.05 * 527) / f
-        gain.gain.exponentialRampToValueAtTime(0.0001, c.currentTime + 2)
-        o.connect(gain)
-        gain.connect(c.destination)
-        o.start()
-        o.stop(c.currentTime + 2)
-        if (f === 527) o.onended = () => void c.close()
-      }
+      if (ctx?.state === 'running')
+        for (const f of [527, 1056, 1588, 2370]) play(f, f * 0.998, (0.05 * 527) / f, 2)
     },
     whinny,
     attach,

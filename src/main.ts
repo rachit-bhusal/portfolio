@@ -1,3 +1,4 @@
+import { climateUI } from './climate'
 import { bindMap, dock, options } from './navigation'
 import { home, flat, content, btn, icon, name, sections } from './ui'
 import { places } from './world/places'
@@ -9,8 +10,7 @@ const app = $('#app'),
 const path = location.pathname.replace(/^\/|\/$/g, '')
 const isHome = path === ''
 let world: ReturnType<typeof import('./world').createWorld> | undefined
-let time = 0,
-  audio: AudioContext | undefined,
+let audio: AudioContext | undefined,
   quality = 'Auto',
   failed = false,
   pending = ''
@@ -35,6 +35,7 @@ else if (!app.children.length || (!isHome && app.querySelector('.home')))
       : '404',
   )
 const stage = $('#stage')
+const environment = isHome ? climateUI(panel, (state) => world?.lighting(state)) : undefined
 function fallback() {
   failed = true
   world?.dispose()
@@ -56,6 +57,7 @@ function visit(id: string) {
   if (!panel.open) panel.showModal()
   panel.scrollTop = 0
   panel.classList.toggle('mapview', id === 'map')
+  if (id === 'environment') environment?.open()
   if (id === 'map') bindMap(panel, world?.ride)
   if (id === 'menu' && world) {
     $('.inside').innerHTML =
@@ -218,6 +220,7 @@ document.addEventListener('click', async (e) => {
     case 'lock':
       world?.controls.toggle()
       break
+    case 'environment':
     case 'guide':
     case 'settings':
     case 'menu':
@@ -233,15 +236,13 @@ document.addEventListener('click', async (e) => {
       else if (audio.state === 'running') await audio.suspend()
       else await audio.resume()
       world?.audio.attach(audio)
+      if (audio.state !== 'running') world?.audio.quiet()
       el.innerHTML = icon(audio.state === 'running' ? 'sound' : 'mute')
       el.title = el.ariaLabel = audio.state === 'running' ? 'Mute sound' : 'Enable sound'
       chime()
       break
     case 'sun':
-      time = (time + 1) % 3
-      document.documentElement.dataset.time = String(time)
-      el.innerHTML = icon(['sun', 'sunset', 'moon'][time])
-      world?.lighting(time)
+      environment?.next()
       break
     case 'expand':
       if (document.fullscreenElement) await document.exitFullscreen()
@@ -251,9 +252,7 @@ document.addEventListener('click', async (e) => {
 })
 if (isHome) {
   if (matchMedia('(hover:hover) and (prefers-reduced-motion:no-preference)').matches) {
-    for (const button of document.querySelectorAll<HTMLElement>(
-      '.intro .pill,.home header .dock button',
-    )) {
+    for (const button of document.querySelectorAll<HTMLElement>('.intro .pill')) {
       button.onpointermove = (e) => {
         const r = button.getBoundingClientRect()
         button.style.translate =
@@ -435,7 +434,7 @@ if (isHome) {
       world = createWorld(stage, visit, fallback)
       $<HTMLProgressElement>('progress').value = 3
       if (audio) world.audio.attach(audio)
-      world.lighting(time)
+      world.lighting(environment!.state)
       world.active = !panel.open
       if (pending) trip(pending)
     })

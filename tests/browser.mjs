@@ -50,6 +50,7 @@ async function axe(page) {
   )
 }
 try {
+  await p.addInitScript(() => localStorage.setItem('rachit.environment.v1', JSON.stringify({ time: 4 })))
   await p.goto(base)
   await p.waitForSelector('#stage.ready')
   await p.waitForTimeout(2200)

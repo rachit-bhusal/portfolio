@@ -1,3 +1,5 @@
+import type { Climate } from '../climate'
+import { type Point } from './places'
 import * as T from 'three'
 import type { Rider } from './ride'
 import { ground } from './places'
@@ -52,11 +54,21 @@ export function breeze(scene: T.Object3D) {
       r = rand() * 0.074 + 0.865
     return [15 * Math.sin(a) * r, 12 * Math.cos(a) * r]
   })
-  return (t: number) => {
+  return (t: number, s: Climate, r: Point) => {
+    leaves.visible = s.fall + s.spring > 0.3
+    grass.visible = s.cover < 0.4
+    wings.visible = s.summer + s.spring > 0.28
+    if (!grass.visible && !leaves.visible && !wings.visible) return
+    leaves.material.color.set(s.spring > 0.3 ? '#fff3e7' : '#dd702e')
     for (let i = 0; i < 176; i++) {
       const [x, z] = points[i]
       pivot.position.set(x, ground(x, z) + 0.061, z)
-      pivot.rotation.set(0.13, 0, 0.24 * Math.sin(t * 3 + x * 4 + z))
+      pivot.rotation.set(
+        0.13,
+        0,
+        (0.24 + s.storm * 0.46) * Math.sin(t * 3 + x * 4 + z) +
+          0.72 * Math.max(0, 1 - Math.hypot(x - r.x, z - r.z) * 2),
+      )
       pivot.scale.setScalar(Math.abs(z) < 1.04 || Math.abs(x - 8.5) < 1.33 ? 0 : 1)
       pivot.updateMatrix()
       grass.setMatrixAt(i, pivot.matrix)

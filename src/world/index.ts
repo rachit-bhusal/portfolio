@@ -1,3 +1,7 @@
+import { orchards } from './pasture'
+import { resolve, settings, type Climate } from '../climate'
+import { atmosphere } from './atmosphere'
+import { lasso } from './lasso'
 import * as T from 'three'
 
 import { mount } from './motion'
@@ -19,7 +23,7 @@ export function createWorld(stage: HTMLElement, visit: (id: string) => void, fal
   const renderer = new T.WebGLRenderer({
     canvas,
     antialias: true,
-    alpha: true,
+    alpha: false,
     powerPreference: 'high-performance',
   })
   const scene = new T.Scene()
@@ -37,6 +41,7 @@ export function createWorld(stage: HTMLElement, visit: (id: string) => void, fal
   const world = new T.Group(),
     soil = surface(),
     hero = vista(soil),
+    orchard = orchards(hero.group, true),
     horse = mount(),
     shadow = shade()
   const haze = new T.FogExp2('#ffdba1', 0.056)
@@ -49,7 +54,7 @@ export function createWorld(stage: HTMLElement, visit: (id: string) => void, fal
   const audio = countryside(),
     updateHud = dashboard(stage)
   const strike = (x: number, z: number, a: number, v: number) => {
-    effects.strike(x, z, a, v)
+    effects.strike(x, z, a, v, climate.state)
     audio.sound(x, z, v)
   }
   const sample = { x: ride.pos.x, z: ride.pos.z }
@@ -100,21 +105,23 @@ export function createWorld(stage: HTMLElement, visit: (id: string) => void, fal
   }
   const pins = [...stage.querySelectorAll<HTMLElement>('.pin')]
   const reduce = matchMedia('(prefers-reduced-motion: reduce)')
+  const climate = atmosphere(scene, soil, horse.mesh.material, resolve(settings()), audio)
+  const env = climate.state,
+    rope = lasso(horse, audio, reduce)
+  let neigh = 0
   const controls = rig(canvas, ride, reduce),
     camera = controls.camera
   let accumulator = 0,
     hudTime = 0
   const step = 1 / 100
   let mode = false,
-    theme = 0,
+    theme = env.time,
     active = true,
     last = 0,
     t = 0,
     w = 0,
     h = 0,
     scale = 1,
-    dark = 0,
-    sunset = 0,
     frame = 0,
     quality = 'Auto',
     frames = 0,
@@ -145,11 +152,9 @@ export function createWorld(stage: HTMLElement, visit: (id: string) => void, fal
     dirty = true
   })
   observer.observe(stage)
-  const damp = (a: number, b: number, k: number, dt: number) =>
-    reduce.matches ? b : T.MathUtils.damp(a, b, k, dt)
   const vec = new T.Vector3(),
     day = new T.Color('#fff7f0'),
-    night = new T.Color('#809cf0'),
+    night = new T.Color('#738bb4'),
     warm = new T.Color('#ffb183')
 
   const mountCenter = new T.Vector3()
@@ -223,18 +228,6 @@ export function createWorld(stage: HTMLElement, visit: (id: string) => void, fal
       }
       physical.sync(accumulator / step)
     }
-    dark = damp(dark, theme === 2 ? 1 : 0, 4, dt)
-    sunset = damp(sunset, theme === 1 ? 1 : 0, 4, dt)
-    sky.color
-      .copy(day)
-      .lerp(warm, 0.29 + sunset * 0.4)
-      .lerp(night, dark)
-    sky.groundColor.set('#f3b981').lerp(night, dark)
-    sky.intensity = 1.69 - 0.38 * dark
-    sun.intensity = 2.39 - 1.52 * dark - 0.26 * sunset
-    sun.color.set('#ffe4b7').lerp(warm, sunset).lerp(night, dark)
-    haze.color.set('#ffe4b9').lerp(warm, sunset).lerp(night, dark)
-    haze.density = mode ? 0.038 : 0.043
     world.visible = mode
     hero.group.visible = !mode
     const alpha = accumulator / step
@@ -250,6 +243,41 @@ export function createWorld(stage: HTMLElement, visit: (id: string) => void, fal
           ) - 0.39
         : 0
     horse.update(sample, mode ? heading : -1.015, ride, t, dt, !mode, strike)
+    const low = quality === 'Low' || scale < 0.86 || (quality === 'Auto' && weak)
+    const flash = climate.update(
+      t,
+      dt,
+      !mode,
+      sample,
+      camera,
+      horse.rig.bones[horse.rig.head],
+      low,
+      reduce.matches,
+    )
+    const { night: dark, sunset, cloud, summer, rain, winter } = env
+    rope.frame(camera, dt, !mode, summer, rain, cloud)
+    sky.color
+      .copy(day)
+      .lerp(warm, sunset * 0.47)
+      .lerp(night, dark * 0.52 + winter * 0.08)
+    sky.groundColor.set('#f3c490').lerp(day, winter).lerp(night, dark)
+    sky.intensity = 1.77 - 0.22 * dark + 0.31 * flash - 0.26 * rain
+    sun.intensity =
+      (2.48 + 0.28 * summer - 0.43 * sunset) * (1 - 0.59 * cloud) * (1 - 0.34 * dark) + 0.61 * flash
+    sun.color
+      .set('#fff0ce')
+      .lerp(warm, 0.1 + sunset * 0.62)
+      .lerp(day, winter)
+      .lerp(night, dark)
+    haze.color
+      .set('#ffe3b9')
+      .lerp(day, winter * 0.75 + rain * 0.23)
+      .lerp(warm, sunset * 0.68)
+      .lerp(night, dark)
+    haze.density = (mode ? 0.034 : 0.038) + env.mist * 0.058
+    neigh = Math.max(0, neigh - dt)
+    horse.rig.bones[horse.rig.tail].rotation.y += summer * 0.23 * Math.sin(t * 4)
+    horse.rig.bones[horse.rig.ears[1]].rotation.x += summer * 0.22 * Math.pow(Math.cos(t * 3), 12)
     shadow.position.set(
       mode ? sample.x : 0,
       mode ? ground(sample.x, sample.z) + 0.011 : 0.009,
@@ -258,26 +286,27 @@ export function createWorld(stage: HTMLElement, visit: (id: string) => void, fal
     shadow.scale.setScalar(mode ? 0.355 : 1)
     shadow.rotation.set(-Math.PI / 2, mode ? heading : -1.015, 0, 'YXZ')
     if (mode) {
-      landscape?.(t, pos, controls.name === 'Top down')
+      landscape?.(t, pos, controls.name === 'Top down', env, neigh, ride.speed, low)
       effects.update(dt)
       guide(ride, t)
-      if (frame % 3 === 1) wind(t)
+      if (frame % 3 === 1 || reduce.matches) wind(t, env, pos)
       if (now - hudTime > 36 || arrived) {
         updateHud(ride, controls.name, theme, controls.locked)
         hudTime = now
       }
     } else {
       hero.update(t)
+      orchard(env)
       if (frame === 1) updateHud(ride, controls.name, theme, false)
     }
-    audio.update(true, pos.x, pos.z)
+    audio.update(true, mode ? pos.x : 0, mode ? pos.z : 0, env)
     if (
       now - shadowTime > (mode && Math.abs(ride.speed) > 0.01 ? 32 : 64) ||
       renderer.shadowMap.needsUpdate
     ) {
       const sx = mode ? Math.round(pos.x) : 0,
         sz = mode ? Math.round(pos.z) : 0
-      sun.position.set(sx - 7, 8 - 2 * sunset, sz + 4.8)
+      sun.position.set(sx - 8 + env.sun * 3, 5.3 + env.sun * 6.4, sz + 4.8)
       sun.target.position.set(sx, 0, sz)
       sun.target.updateMatrixWorld()
       renderer.shadowMap.needsUpdate = true
@@ -405,6 +434,11 @@ export function createWorld(stage: HTMLElement, visit: (id: string) => void, fal
       audio.update(false, 0, 0)
     }
   }
+  function motionPreference() {
+    rope.release()
+    dirty = true
+  }
+  reduce.addEventListener('change', motionPreference)
   document.addEventListener('visibilitychange', visibility)
   canvas.addEventListener('click', click)
   canvas.addEventListener('webglcontextlost', fallback, { once: true })
@@ -418,7 +452,10 @@ export function createWorld(stage: HTMLElement, visit: (id: string) => void, fal
     controls,
     reset,
     neigh() {
-      if (audio.whinny()) horse.call()
+      if (audio.whinny()) {
+        horse.call()
+        neigh = 2
+      }
     },
     audio,
     resetWorld() {
@@ -433,13 +470,15 @@ export function createWorld(stage: HTMLElement, visit: (id: string) => void, fal
       dirty = true
       last = 0
       if (!on) {
+        rope.release()
         request++
         ride.pause()
         audio.update(false, 0, 0)
       }
     },
-    lighting(n: number) {
-      theme = n
+    lighting(n: Climate) {
+      theme = n.time
+      climate.set(n)
 
       dirty = true
     },
@@ -448,10 +487,13 @@ export function createWorld(stage: HTMLElement, visit: (id: string) => void, fal
       observer.disconnect()
       dead = true
       controls.dispose()
+      rope.dispose()
+      climate.dispose()
       audio.dispose()
       horse.dispose()
       soil.normalMap?.dispose()
       soil.roughnessMap?.dispose()
+      reduce.removeEventListener('change', motionPreference)
       document.removeEventListener('visibilitychange', visibility)
       canvas.removeEventListener('click', click)
       canvas.removeEventListener('webglcontextlost', fallback)

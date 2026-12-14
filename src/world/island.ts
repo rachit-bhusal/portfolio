@@ -212,7 +212,10 @@ export function island(scene: T.Group, soil: T.Material) {
     const [x, z, r] = trees[i] ?? [22 * Math.sin(a), 18.56 * Math.cos(a), 0.082]
     const h = rand() * 1.47 + 1.08,
       base = y(x, z)
-    if (i >= trees.length && Math.abs(x - river(z)) < 1.1) {
+    if (
+      (i < trees.length && i % 2 === 1) ||
+      (i >= trees.length && (Math.abs(x - river(z)) < 1.1 || (x > 10 && z < -8)))
+    ) {
       dummy.scale.setScalar(0)
     } else {
       if (i >= trees.length) woods.ball(x, base, z, 0.57, 0.28 + rand() * 0.3, 0.52, '#938558')

@@ -9,6 +9,7 @@ export function skin() {
     positions: number[] = [],
     indices: number[] = [],
     colors: number[] = [],
+    fabric: number[] = [],
     weights: number[] = [],
     joints: number[] = []
   function bone(name: string, p: V, parent = -1) {
@@ -25,6 +26,23 @@ export function skin() {
     return bones.length - 1
   }
   function vertex(p: T.Vector3, c: T.Color, id: number, secondary = id, mix = 0) {
+    const kind = bones[id].name
+    const sleeve = kind.startsWith('Shoulder') || kind.startsWith('Elbow')
+    fabric.push(
+      sleeve
+        ? 1
+        : kind.startsWith('Wrist') && c.r > 0.3
+          ? 2
+          : kind === 'Hat' && p.y > 2.38 && c.r > 0.3
+            ? 3
+            : kind === 'Brim'
+              ? 4
+              : kind === 'Rider' && c.r < 0.16
+                ? 5
+                : kind === 'Barrel' && Math.abs(p.x) > 0.36 && p.y < 1.16
+                  ? 6
+                  : 0,
+    )
     positions.push(p.x, p.y, p.z)
     colors.push(c.r, c.g, c.b)
     weights.push(1 - mix, mix, 0, 0)
@@ -111,6 +129,7 @@ export function skin() {
     geo.setAttribute('color', new T.Float32BufferAttribute(colors, 3))
     geo.setAttribute('skinIndex', new T.Uint16BufferAttribute(joints, 4))
     geo.setAttribute('skinWeight', new T.Float32BufferAttribute(weights, 4))
+    geo.setAttribute('fabric', new T.Uint8BufferAttribute(fabric, 1))
     geo.setIndex(indices)
     geo.computeVertexNormals()
     const mesh = new T.SkinnedMesh(

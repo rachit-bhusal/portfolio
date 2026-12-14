@@ -25,7 +25,11 @@ With the preview running on port 4173, run `npm test` in another terminal. The s
 
 ## Explore
 
-Select the horse or **Explore on Horseback** to ride freely. Select a destination from the brass navigation bar for a guided ride. The map and landmark menus offer automatic riding, a route to follow manually, fast travel, and direct access to information. The map remembers visited locations for the session. Select the campus in the opening scene to read about Arkansas Tech.
+Hover a destination or focus it with the keyboard to see the rider throw the lasso. Click at any point to travel. The rider also swings the lasso while resting on the home screen. Sound starts muted. Use the speaker button to enable the rope, hoofbeats, whinny and ambient sounds.
+
+Open the weather control next to the time button to choose a season, sky and time of day. Each can follow its own automatic setting. The world uses the Russellville, Arkansas clock in `America/Chicago` and changes seasons in March, June, September and December. Weather is simulated locally. The settings and lightning switch are saved in this browser. Close the panel to see the transition. Reduced motion skips the transition and disables lightning and the lasso.
+
+Select the horse or **Explore on Horseback** to ride freely. Select a destination from the floating navigation bar for a guided ride. The map and landmark menus offer automatic riding, a route to follow manually, fast travel, and direct access to information. The map remembers visited locations for the session. Select the campus in the opening scene to read about Arkansas Tech.
 
 | Control | Action |
 | --- | --- |
@@ -33,7 +37,7 @@ Select the horse or **Explore on Horseback** to ride freely. Select a destinatio
 | A / D, Left / Right | Turn, including while standing still |
 | Shift + forward | Gallop |
 | Space | Jump |
-| H | Call for a whinny |
+| H | Call the horse. Enable sound to hear the whinny |
 | Tab | Cycle overlapping stops |
 | E | Open a nearby stop or cancel a guided trip |
 | M | Toggle the world map |

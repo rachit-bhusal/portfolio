@@ -7,7 +7,7 @@
     "build": "tsc --noEmit && vite build && node scripts/pages.mjs",
     "preview": "vite preview",
     "lint": "eslint src scripts api",
-    "test": "node tests/contact.mjs && node tests/ride.mjs && node tests/browser.mjs",
+    "test": "node tests/contact.mjs && node tests/ride.mjs && node tests/wildlife.mjs && node tests/browser.mjs",
     "format": "prettier --write src api scripts tests"
   },
   "engines": {

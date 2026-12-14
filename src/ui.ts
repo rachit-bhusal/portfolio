@@ -34,7 +34,7 @@ export const home = () => `<div class="home">${header()}
 ${places.map((p) => `<button hidden class="pin" data-go="${p.id}" aria-label="Travel to ${p.name}"><span>${icon(p.icon, 20)}</span><b>${p.name}</b></button>`).join('')}
 <div class="loading" role="status"><progress aria-label="Preparing scene" max="3" value="1"></progress>Preparing the trail…</div></div></main>
 <footer>${badge}<div class="hint">${icon('location', 16)} Russellville, Arkansas</div>
-<div class="options">${btn('sun', 'Change time of day')}${btn('settings', 'World settings')}${btn('expand', 'Toggle fullscreen')}</div></footer>
+<div class="options">${btn('environment', 'Season, weather and time', 'leaf')}${btn('sun', 'Change time of day')}${btn('settings', 'World settings')}${btn('expand', 'Toggle fullscreen')}</div></footer>
 ${hud()}</div>`
 export const links = `<div class="social"><a href="tel:+12149074368">${profile.phone}</a><a href="mailto:${profile.email}">${profile.email} ${icon('out', 15)}</a><a href="${profile.linkedin}">LinkedIn ${icon('out', 15)}</a><a href="${profile.github}">GitHub ${icon('out', 15)}</a></div>`
 const link = (s: string, label: string) =>

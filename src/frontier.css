@@ -1,0 +1,323 @@
+#lasso {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 9;
+  pointer-events: none;
+}
+.home header,
+.home header .brand,
+.home header .dock,
+.home header .tools .circle,
+.home header .tools .mode,
+.riding .home header > .dock {
+  border: none;
+  box-shadow: none;
+  background: transparent;
+  color: #fff5dc;
+}
+.home header,
+.riding .home header > .dock {
+  background: linear-gradient(
+    105deg,
+    rgba(16, 36, 50, 0.93),
+    rgba(26, 45, 56, 0.86) 54%,
+    rgba(20, 37, 51, 0.92)
+  );
+  border-radius: 40px;
+  box-shadow: 0 7px 22px #0b192821;
+}
+.home header {
+  padding: 9px 20px;
+  left: 3vw;
+  right: 3vw;
+  top: clamp(12px, 2.6vh, 32px);
+}
+.riding .home header {
+  background: none;
+  box-shadow: none;
+  padding: 0;
+  top: 16px;
+}
+.home header .brand {
+  padding: 0 4px;
+}
+.home header .brand:after,
+.home .dock button:after,
+.drawer .dock button:after {
+  display: none;
+}
+.home header .tools .mode {
+  color: #233645;
+  background: #f6e4bf;
+  border-radius: 24px;
+  font-weight: 630;
+}
+.home header .tools .circle:hover {
+  background: #fff2;
+}
+.home .dock,
+.riding .home header > .dock {
+  gap: 0;
+}
+.home .dock button,
+.drawer .dock button {
+  font:
+    520 clamp(13px, 1.02vw, 18px) Fraunces,
+    Georgia,
+    serif;
+  text-shadow: 0 1px 3px #12202f66;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  letter-spacing: -0.017em;
+  transition:
+    color 0.15s,
+    transform 0.16s;
+  animation: rise-nav 0.46s calc(var(--order) * 40ms) both;
+  white-space: nowrap;
+}
+.home header .dock button {
+  padding: 12px clamp(7px, 0.82vw, 20px);
+}
+.home .dock button svg {
+  width: 15px;
+  height: 15px;
+}
+.home .dock button span {
+  transition:
+    font-weight 0.16s,
+    letter-spacing 0.16s;
+  display: inline-block;
+}
+.home .dock button:is(:hover, .current, .caught, :focus-visible),
+.drawer .dock button:is(:hover, :focus-visible) {
+  background: none;
+  box-shadow: none;
+  color: #ffda90;
+}
+.home .dock button:is(:hover, .caught, :focus-visible) span {
+  font-weight: 690;
+  letter-spacing: 0.012em;
+}
+.home .dock button:hover {
+  transform: translateY(-2px);
+}
+.home .dock button:active {
+  transform: scale(0.96);
+}
+.home header button:focus-visible,
+.home header a:focus-visible,
+.drawer .dock button:focus-visible {
+  outline: 2px solid #ffdb90;
+  outline-offset: 2px;
+}
+.riding .home header > .dock {
+  top: auto;
+  position: fixed;
+  bottom: 25px;
+  padding: 6px 10px;
+}
+.riding .home header .tools .circle {
+  background: #142b43;
+}
+.drawer .inside .dock {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  padding: 13px;
+}
+.drawer .dock button {
+  font-size: 15px;
+  min-height: 48px;
+  justify-content: start;
+}
+@keyframes rise-nav {
+  from {
+    opacity: 0;
+    translate: 0 -4px;
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
+  }
+}
+@media (max-width: 1450px) {
+  .home header .dock button svg {
+    display: none;
+  }
+  .home header .dock button {
+    padding-inline: 0.88vw;
+  }
+}
+@media (max-width: 890px) {
+  .home header {
+    padding: 7px 12px;
+  }
+  .riding .home header {
+    padding-top: 0;
+    top: 10px;
+  }
+  .home header .tools .mode {
+    height: 35px;
+  }
+  .home .options {
+    gap: 4px;
+  }
+}
+@media (max-width: 375px) {
+  .home footer {
+    padding-inline: 9px;
+  }
+  .home header {
+    padding-inline: 7px;
+  }
+  .home header .tools {
+    gap: 3px;
+  }
+  .home header .tools .mode {
+    padding-inline: 8px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .home .dock button,
+  .drawer .dock button {
+    animation: none;
+    transition: none;
+  }
+}
+
+.forecastBox {
+  display: grid;
+  gap: 4px;
+  line-height: 1.45;
+}
+.forecastBox strong {
+  font:
+    620 23px Fraunces,
+    serif;
+}
+.forecastBox time,
+.forecast {
+  font-size: 14px;
+  color: var(--muted);
+}
+.seasonCards {
+  display: grid;
+  gap: 8px;
+  grid-template-columns: repeat(4, 1fr);
+  margin: 20px 0;
+}
+.seasonCards button {
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+  border-radius: 15px;
+  background: linear-gradient(160deg, #536f47, #244533);
+  color: #fff9e9;
+  padding: 15px 2px;
+  font:
+    600 15px Fraunces,
+    serif;
+}
+.seasonCards button:nth-child(2) {
+  background: linear-gradient(160deg, #946622, #624011);
+}
+.seasonCards button:nth-child(3) {
+  background: linear-gradient(160deg, #aa5128, #782821);
+}
+.seasonCards button:nth-child(4) {
+  background: linear-gradient(160deg, #58768d, #1d3852);
+}
+.seasonCards button[aria-pressed='true'] {
+  outline: 2px solid #bc8647;
+  outline-offset: 2px;
+}
+.inside .choice {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 15px;
+  text-transform: capitalize;
+}
+.choice select {
+  max-width: 64%;
+  width: 220px;
+  background: var(--paper);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 10px;
+}
+#autoReset {
+  margin-top: 18px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  [data-action='environment'] svg {
+    animation: breeze 6s ease-in-out infinite alternate;
+  }
+  @keyframes breeze {
+    from {
+      transform: rotate(-12deg);
+    }
+    to {
+      transform: rotate(16deg);
+    }
+  }
+}
+@media (max-width: 420px) {
+  .seasonCards button {
+    font-size: 12px;
+  }
+  .riding .home .options {
+    gap: 3px;
+  }
+  .riding .district {
+    padding: 7px 9px;
+  }
+  .riding .district strong {
+    max-width: 107px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+@media (max-width: 345px) {
+  .riding .home .options [data-action='expand'] {
+    display: none;
+  }
+}
+
+.drawer .inside .dock {
+  border: 0;
+  box-shadow: none;
+  background: none;
+  color: var(--ink);
+  padding: 8px 0;
+}
+.drawer .inside .dock button {
+  text-shadow: none;
+  color: var(--ink);
+}
+.drawer .inside .dock button svg {
+  color: var(--red);
+}
+.drawer .inside .dock button:hover {
+  color: var(--red);
+}
+.home header .dock button {
+  min-width: fit-content;
+}
+@media (min-width: 1181px) and (max-width: 1450px) {
+  .home header .dock button {
+    font-size: 15px;
+  }
+}
+.home .dock button span {
+  font-weight: 550;
+}
+@media (max-height: 600px) and (orientation: landscape) {
+  .riding .home header {
+    top: 8px;
+  }
+}

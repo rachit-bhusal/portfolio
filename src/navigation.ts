@@ -1,3 +1,4 @@
+import { times } from './climate.ts'
 import { icon, btn } from './icons.ts'
 import {
   places,
@@ -60,9 +61,9 @@ export function dock() {
   return (
     '<nav class="dock" aria-label="Ride to a destination">' +
     mainIds
-      .map((id) => {
+      .map((id, i) => {
         const p = places.find((a) => a.id === id)!
-        return `<button data-go="${id}" title="Ride to ${titleFor(id)}">${icon(p.icon, 18)}<span>${titleFor(id)}</span></button>`
+        return `<button style="--order:${i}" data-go="${id}" title="Ride to ${titleFor(id)}">${icon(p.icon, 18)}<span>${titleFor(id)}</span></button>`
       })
       .join('') +
     '</nav>'
@@ -237,7 +238,7 @@ export function dashboard(stage: HTMLElement) {
     }
     put(bearing, ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'][Math.round(compass / 45) % 8])
     put(get('view'), camera)
-    put(get('clock'), ['Golden hour', 'Sunset', 'Night'][time])
+    put(get('clock'), times[time])
 
     const x = d.pos.x,
       z = d.pos.z

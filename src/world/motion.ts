@@ -240,6 +240,7 @@ export function mount() {
   }
   return {
     mesh,
+    rig,
     call() {
       voice = 2.68
     },
