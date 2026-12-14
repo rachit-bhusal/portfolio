@@ -1,44 +1,22 @@
-# Horseback portfolio checks
+# December 14, 2026 · Trail and portfolio checks
 
-December 13, 2026 · Windows · Chrome via Playwright · Intel UHD Graphics 630, ANGLE D3D11 · Node 24 · Vite production preview.
+## Performance sample
 
-## High graphics
+Windows Chrome on Intel UHD Graphics 630, ANGLE D3D11. Run `node tests/profile.mjs` with the production preview on port 4173. The script selects High at 1440 × 900 and measures 3.2 seconds of rendered frames per scene. The camera, scenery and route changed between builds. Resolution adapts to frame time even on High.
 
-Run `npm run build` and `npm run preview` on port 4173, then `node tests/profile.mjs` in another terminal. The benchmark uses the same 1440 × 900 viewport at device scale 1 and the same High selection on the previous release (0e70888) and the horseback build (d55f923). Each sample counts animation intervals with WebGL draw calls over 3.2 seconds. The guided journey starts from the entry point and heads toward the CV. Sampling begins half a second after selecting the destination. The opening and stationary scenes get 2.6 seconds to settle.
+| Scene | FPS before → after | Average frame ms before → after | 95th percentile ms before → after | Draw calls before → after |
+| --- | --- | --- | --- | --- |
+| Opening scene | 62.2 → 68.2 | 16.1 → 14.7 | 19.6 → 16.4 | 8.2 → 8.2 |
+| Stationary on horseback | 67.5 → 80.8 | 14.8 → 12.4 | 18.6 → 14.1 | 39.8 → 32.1 |
+| Automatic ride toward the library | 56.5 → 80.7 | 17.7 → 12.4 | 31.0 → 15.8 | 39.8 → 34.1 |
 
-| View | FPS | Mean ms | 95th percentile ms | Draws/frame | Approx. triangles/frame | Drawing buffer at end |
-| --- | ---: | ---: | ---: | ---: | ---: | --- |
-| Opening, previous | 60.0 | 16.66 | 20.9 | 50.6 | 51,773 | 1370 × 1108 |
-| Opening, horseback | 65.3 | 15.32 | 17.9 | 8.2 | 41,665 | 1440 × 900 |
-| Stationary, previous | 28.4 | 35.26 | 55.6 | 82.7 | 84,360 | 2015 × 1260 |
-| Stationary, horseback | 71.2 | 14.04 | 16.4 | 39.8 | 78,369 | 1440 × 900 |
-| Guided journey, previous | 22.2 | 45.12 | 89.7 | 113.5 | 111,767 | 2015 × 1260 |
-| Guided journey, horseback | 60.3 | 16.57 | 24.9 | 40.1 | 88,120 | 1389 × 868 |
+The earlier drawing buffers measured 1389 × 868, 1440 × 900 and 1288 × 805 respectively. All three later samples used 1440 × 900. The moving sample increased from roughly 88,600 to 107,700 triangles per frame. Active WebGL buffer counts fell from 278 to 210. JavaScript heap snapshots measured 40.0 and 41.2 MiB. These short samples vary with GPU load, scene content and garbage collection. They cannot establish sustained device performance.
 
-These are short local measurements. The journey averaged about 60 FPS with occasional slower frames. An earlier intermediate build averaged 50.3 FPS. The camera, visible scenery and rendering resolution changed between releases, so this comparison measures the complete experience. High now starts at native resolution on a 1× display and adjusts after 48-frame windows. The earlier High preset oversampled the whole riding view. The new renderer retains anti-aliasing, physical trail materials and a local 1024² shadow map on High. Static groups combine geometry, distant details pause, and the horse and rider share one skinned mesh. The world uses procedural geometry and small generated textures, with no downloaded GLB or texture pack to compress.
+## Reproducible tests
 
-| View | JS heap, MiB | WebGL buffers | Programs | Textures |
-| --- | ---: | ---: | ---: | ---: |
-| Opening, previous → horseback | 21.9 → 27.6 | 171 → 30 | 18 → 6 | 16 → 13 |
-| Stationary, previous → horseback | 23.3 → 35.7 | 317 → 179 | 20 → 17 | 21 → 20 |
-| Guided journey, previous → horseback | 26.1 → 39.0 | 355 → 278 | 22 → 20 | 24 → 28 |
+1. Run `npm run lint`, `npm run build`, and `npm run preview`.
+2. Run `npm test`. The riding simulation runs all 324 origin and destination pairs, plus 90 departures after steering off the road. It also checks jumping, gait transitions, pivots, reverse, terrain contacts, camera lock, physical props and reset behavior. Two seconds on flat ground covered 11.28 m at canter and 17.98 m with Shift. End speeds measured 6.97 and 11.11 m/s.
+3. The browser suite visits the 18 map stops and checks the route overlay, automatic travel, keyboard input, accessible content, the six research entries, contact validation and mail draft, PDF canvas, zoom, simulated print handoff, download, reduced motion and WebGL fallback. The contact tests mock the mail provider.
+4. Run `node tests/controls.mjs` to check H playback and cooldown, speed changes on Shift release, travel prompts, route persistence, cancellation and simultaneous touch inputs. Chrome emulates 390 × 844 and 844 × 390 touch screens on the desktop GPU. Physical phones and Safari require separate testing.
 
-Heap and journey texture counts increased. The profile samples Chrome’s used JavaScript heap without forced collection. WebGL resource counts track creation minus deletion including shadow passes. They cannot establish total graphics memory in bytes or GPU execution time. Triangle estimates divide submitted vertices or indices by three and include instancing.
-
-In a separate development-server check, entering and leaving the riding view nine times kept 182 buffers, 17 programs and 20 textures at samples 1, 5 and 9. After forced collection the heap measured 42.5, 42.8 and 42.9 MiB. This short check cannot exclude all long-session leaks.
-
-## Functional coverage
-
-- TypeScript, Vite production build, lint, contact API mocks, movement tests and Playwright. Run `npm test` with the preview running.
-- All 256 start and destination combinations in simulation, plus all 16 trips from initial spawn. Also checked the route pairs against the full set of 211 fixed and generated collision shapes in the development build.
-- Idle pose, camera reversal, angle lock and tracking recovery at simulated 30, 60 and 120 Hz. Pivot steps, gait sequence, contacts, landing, manual takeover, small movable objects, sleeping and recovery.
-- Keyboard and emulated touch controls, camera selection, route previews, guided travel, map zoom, quick travel, opening-scene campus and rider selection, time of day, audio and graphics controls. Inspected layouts from 320 × 610 to 1440 × 900.
-- Recruiter Mode, six research pages, citations, interactive studies, contact drafts, both document downloads, PDF preview, switching, zoom, fullscreen and print preparation. No live mail was sent.
-- All 16 sitemap URLs had parseable structured data. Only the CV route contained the award text. The one-page résumé and two-page academic CV retained their editable editions.
-- Reduced motion and a forced WebGL failure, including a portrait fallback. Axe tested WCAG A and AA rules on selected views. Automated checks cover only a subset of accessibility needs.
-
-The rider is an original interpretation of the written description. The campus elevation follows the supplied image. Hooves use a sampled terrain height function with two-link inverse kinematics, and obstacles have simplified collision boundaries. The research visualizations illustrate methods without running trained models. Mobile tests used Chrome touch emulation on the desktop GPU. Physical phones, Safari, live hosting and a live mail provider were outside the test environment.
-
-## Screenshots
-
-[Opening](desktop.png) · [Phone](mobile.png) · [Campus](campus.png) · [Gait sequence](gaits.png) · [Ride](riding.png) · [Bridge](route.png) · [Map](map.png) · [Touch controls](mobile-riding.png) · [Phone map](mobile-map.png) · [Night](night.png) · [Recruiter](recruiter.png) · [Mobile recruiter](mobile-recruiter.png) · [Research](research.png) · [CV](mobile-cv.png)
+[World map](map.png) · [Riding](riding.png) · [Gaits and jump](gaits.png) · [Portrait](touch-390.png) · [Landscape](touch-844.png) · [CV](mobile-cv.png)
