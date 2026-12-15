@@ -1065,8 +1065,46 @@ h3,
     bottom: calc(19px + env(safe-area-inset-bottom));
   }
   .riding .prompt {
-    bottom: auto;
-    top: max(224px, 27dvh);
+    top: auto;
+    width: max-content;
+    max-width: 94vw;
+    bottom: calc(168px + env(safe-area-inset-bottom));
+    right: auto;
+    left: 50%;
+    translate: -50% 0;
+  }
+  .riding #near {
+    max-width: 94vw;
+    text-align: center;
+    white-space: normal;
+  }
+}
+@media (max-width: 890px) and (orientation: portrait) and (max-height: 700px) {
+  .riding .prompt {
+    bottom: calc(132px + env(safe-area-inset-bottom));
+  }
+  .riding #near {
+    min-height: 44px;
+  }
+  .riding .rider-keys {
+    bottom: max(6px, env(safe-area-inset-bottom));
+    scale: 0.91;
+    transform-origin: right bottom;
+  }
+  .riding #stick {
+    bottom: max(8px, env(safe-area-inset-bottom));
+    scale: 0.9;
+    transform-origin: left bottom;
+  }
+  .riding #map {
+    width: 95px;
+    top: 110px;
+  }
+  .riding #map span {
+    display: none;
+  }
+  .riding .gait {
+    top: 110px;
   }
 }
 @media (max-width: 890px) and (orientation: landscape) {

@@ -138,7 +138,16 @@ export function rig(
         const dx = p.x - pos.x,
           dz = p.z - pos.z
         const facing = -dx * Math.sin(az) - dz * Math.cos(az)
-        if (p.id === 'home') continue
+        if (p.id === 'home') {
+          if (portrait)
+            arrival = Math.max(
+              arrival,
+              0.64 *
+                T.MathUtils.smoothstep(facing / Math.max(0.1, Math.hypot(dx, dz)), 0.81, 0.99) *
+                (1 - T.MathUtils.smoothstep(Math.hypot(dx, dz), 5, 7)),
+            )
+          continue
+        }
         if (facing > 0.2) {
           const close = 1 - T.MathUtils.smoothstep(Math.hypot(dx, dz), 3.25, 6.8)
           arrival = Math.max(
@@ -158,7 +167,10 @@ export function rig(
     focus.x = T.MathUtils.damp(focus.x, pos.x, 24, dt)
     focus.z = T.MathUtils.damp(focus.z, pos.z, 24, dt)
     focus.y = T.MathUtils.damp(focus.y, y, 8, dt)
-    const dist = [3.34 + arrival * 1.53, 8.2, 3.1, 2.76, 18][view] * range * (portrait ? 1.23 : 1)
+    // Leave space for the courtyard and flagpoles on tall phone screens.
+    const narrow = 1 - T.MathUtils.smoothstep(camera.aspect, 0.47, 0.73)
+    const dist =
+      [3.34 + arrival * (1.53 + 2.18 * narrow), 8.2, 3.1, 2.76, 18][view] * range * (portrait ? 1.23 : 1)
     // Only shorten the boom. The mount's vertical gait cycle and ground normals never rotate this frame.
     let limit = dist
     if (!wide)
@@ -173,7 +185,12 @@ export function rig(
           limit = Math.min(limit, Math.max(dist * 0.76, along - r - 0.15))
       }
     boom = init ? limit : T.MathUtils.damp(boom, limit, limit < boom ? 6 : 3.4, dt)
-    camera.fov = portrait ? 53 : 49
+    const fov = 53 + arrival * narrow * 14
+    camera.fov = portrait
+      ? init || reduce.matches
+        ? fov
+        : T.MathUtils.damp(camera.fov, fov, 7, dt)
+      : 49
     camera.position.copy(focus).addScaledVector(direction, Math.cos(pitch) * boom)
     camera.position.y += Math.sin(pitch) * boom
     camera.lookAt(focus)
