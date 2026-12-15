@@ -1,7 +1,6 @@
 import * as T from 'three'
 import { Batch, randomizer } from './kit'
-import { campus } from './campus'
-import { banner } from './details'
+import { stable } from './stable'
 import { dirt } from './trail'
 export function vista(surface: T.Material) {
   const group = new T.Group(),
@@ -9,15 +8,17 @@ export function vista(surface: T.Material) {
     rand = randomizer(873),
     front = new Batch(),
     field = new Batch()
-  const campusView = new T.Group(),
-    hall = new Batch()
-  campus(hall, 0, 0)
-  const flag = banner(campusView, hall, 1.05, 2.74, 0.81, false, 0.665)
-  campusView.add(hall.mesh())
-  campusView.position.set(3.01, 0.04, -9.5)
-  campusView.rotation.y = -0.18
-  campusView.scale.setScalar(1.17)
-  group.add(campusView)
+  const stableView = new T.Group(),
+    hall = new Batch(),
+    near = new T.Group()
+  const animate = stable(stableView, hall, hall, near, new Batch())
+  near.visible = false
+  stableView.add(hall.mesh())
+  stableView.position.set(3.14, -0.026, -8.15)
+  stableView.rotation.y = -0.36
+  stableView.scale.setScalar(1.19)
+  group.add(stableView)
+  const roll = tumbleweed(group)
   // Receding alpine ridges behind the Arkansas foothills.
   for (let j = 0; j < 10; j++) {
     const x = -21 + j * 4.8,
@@ -68,12 +69,12 @@ export function vista(surface: T.Material) {
   for (let j = 0; j < 52; j++) {
     const x = rand() * 26 - 13,
       z = -7.4 + rand() * 3
-    if (x < 0.76 || x > 5.21) pine(x, z, 0.71 + rand() * 1.61)
+    if (x < 0.76 || x > 6.58) pine(x, z, 0.71 + rand() * 1.61)
   }
   for (const [x, z, h] of [
     [-3.61, -1.5, 3.37],
     [3.42, -1.23, 3.58],
-    [3.15, -1.62, 2.61],
+    [4.15, -1.62, 2.61],
     [-3.09, -2.4, 2.84],
   ])
     pine(x, z, h)
@@ -120,15 +121,18 @@ export function vista(surface: T.Material) {
       )
   }
   const flock = birds.mesh()
-  group.add(b.mesh(), dirt(field, surface, 0.41), front.mesh(), flock)
+  const hills = b.mesh()
+  hills.renderOrder = 4
+  group.add(hills, dirt(field, surface, 0.41), front.mesh(), flock)
   group.traverse((m) => {
     m.castShadow = false
   })
   return {
     group,
-    campusView,
-    update(t: number) {
-      flag(t)
+    stableView,
+    update(t: number, storm: number) {
+      animate(t, 0.67 + 0.33 * storm)
+      roll(t)
       flock.position.x = 0.45 * Math.sin(t * 0.23)
       flock.position.y = 0.108 * Math.cos(t * 0.56)
     },
@@ -150,4 +154,64 @@ export function shade() {
   )
   mesh.rotation.x = -Math.PI / 2
   return mesh
+}
+
+// Forked stems follow irregular meridians. Ground speed drives rotation between hops.
+function tumbleweed(group: T.Group) {
+  const rand = randomizer(215),
+    twigs = new Batch()
+  for (let j = 0; j < 37; j++) {
+    const az = j * 2.39996,
+      r = 0.153 + rand() * 0.094,
+      lean = rand() - 0.5
+    let a = [0, 0, 0]
+    for (let k = 1; k <= 5; k++) {
+      const u = az + k * 0.247,
+        rad = r * Math.sin(0.334 * k)
+      const b = [rad * Math.cos(u), rad * Math.sin(u), r * (lean * 2 + 0.22 * Math.sin(k))]
+      const color = ['#a86c31', '#79451f', '#c18b45'][j % 3]
+      twigs.beam(a, b, 0.014 - 0.0015 * k, color)
+      if (k > 2) twigs.beam(a, [b[0] * 1.12, b[1] * 1.06, b[2] + (rand() - 0.5) * 0.164], 0.006, color)
+      a = b
+    }
+  }
+  const brush = twigs.mesh(),
+    contact = shade()
+  brush.name = 'Tumbleweed'
+  const dust = new T.InstancedMesh(
+    new T.IcosahedronGeometry(0.032),
+    new T.MeshBasicMaterial({ color: '#d8aa66', transparent: true, opacity: 0.29, depthWrite: false }),
+    16,
+  )
+  const pose = new T.Object3D()
+  dust.frustumCulled = false
+  group.add(dust)
+  contact.scale.set(0.261, 0.12, 1)
+  group.add(brush, contact)
+  let start = 4.1
+  return (t: number) => {
+    const age = t - start
+    if (age > 6.1) start = t + 14 + rand() * 16
+    dust.visible = brush.visible = contact.visible = age >= 0 && age <= 6.1
+    if (!brush.visible) return
+    const x = 8 - age * 2.84 + 0.21 * Math.sin(4 * age),
+      z = 0.79 + 0.094 * Math.cos(3 * age)
+    const hop = Math.abs(Math.sin(6.1 * age)) * (0.091 + 0.224 * Math.sin(2 * age) ** 6)
+    for (let j = 0; j < 16; j++) {
+      const f = (age * 1.63 + j / 16) % 1
+      pose.position.set(
+        x + f * (0.88 + 0.28 * Math.sin(j)),
+        0.042 + f * (0.145 + 0.088 * Math.sin(j * 4.23)),
+        z + 0.16 * Math.sin(j * 7),
+      )
+      pose.scale.setScalar((2.3 + Math.sin(j * 12)) * Math.sin(Math.PI * f) * (0.6 - hop))
+      pose.updateMatrix()
+      dust.setMatrixAt(j, pose.matrix)
+    }
+    dust.instanceMatrix.needsUpdate = true
+    brush.position.set(x, 0.21 + hop, z)
+    brush.rotation.set(0.37 * Math.sin(age * 6), 0.193 * Math.cos(age * 7), -x * 4.81)
+    contact.position.set(x, 0.008, z)
+    contact.material.opacity = 0.71 - hop * 1.52
+  }
 }

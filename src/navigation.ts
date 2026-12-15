@@ -2,6 +2,7 @@ import { times } from './climate.ts'
 import { icon, btn } from './icons.ts'
 import {
   places,
+  prompts,
   spawn,
   closest,
   distance,
@@ -29,41 +30,22 @@ ${mountains}
 ${tracks.map((path) => `<path d="M${path.map(coords).join('L')}" fill="none" stroke="#ab8050" stroke-width="1.1"/><path d="M${path.map(coords).join('L')}" stroke="#fff2cb" stroke-width=".78" fill="none"/>`).join('')}
 ${trees.map(([x, z]) => `<path transform="translate(${x} ${z})" d="M0 -.74L-.39 .27H.39Z" fill="#456249"/>`).join('')}
 <path d="M6.7 0h3.6M6.7 -10.75l3.6 2.04M6.7 10.75l3.6 -2.04" stroke="#704732" stroke-width=".89"/>
-<g fill="#493821" font-size=".88" font-weight="700" letter-spacing=".075" text-anchor="middle"><text y="-9.2">NEPAL</text><text x="-10.3" y="-1.55">STUDIOS</text><text x="13" y="-1.55">ATU</text><text y="9.5">RESEARCH</text><text x="14" y="-13">NEW YORK</text><text x="21" y="-15.7">N</text></g>
+<g fill="#493821" font-size=".88" font-weight="700" letter-spacing=".075" text-anchor="middle"><text y="-9.2">NEPAL</text><text x="-4" y="-5.1">STABLE</text><text x="13" y="-1.55">ATU</text><text y="9.5">RESEARCH</text><text x="14" y="-13">NEW YORK</text><text x="21" y="-15.7">N</text></g>
 <path transform="translate(21 -14)" d="M0 -1.5L.22 -.22L1 0L.22 .22L0 1.5L-.22 .22L-1 0L-.22 -.22Z" fill="#823d2a"/>
 <polyline class="route-line" stroke="#a7332e" stroke-width=".37" stroke-linejoin="round" fill="none"/>
 ${mini ? places.map((p) => `<circle cx="${p.x}" cy="${p.z}" r=".35" stroke="#fff" stroke-width=".12" fill="#183346"/>`).join('') : ''}
 <g class="trail-marker"><circle class="pulse" r=".82" fill="white"/><path d="M0 .763L.56 -.65L0 -.36L-.56 -.65Z" fill="#982d27"/></g></svg>`
-const mainIds = [
-  'home',
-  'about',
-  'education',
-  'experience',
-  'research',
-  'leadership',
-  'skills',
-  'cv',
-  'contact',
-]
+const mainIds = ['home', 'about', 'education', 'experience', 'research', 'skills', 'cv', 'contact']
 export const titleFor = (s: string) =>
-  s === 'cv'
-    ? 'CV'
-    : s === 'about'
-      ? 'About'
-      : s === 'research/aquascan'
-        ? 'AquaScan'
-        : s === 'research/shrimp-counting'
-          ? 'Shrimp station'
-          : s === 'new-york'
-            ? 'New York'
-            : s.charAt(0).toUpperCase() + s.slice(1)
+  s === 'cv' ? 'CV' : s === 'about' ? 'About' : s.charAt(0).toUpperCase() + s.slice(1)
+const utility: Record<string, string> = { skills: 'code', cv: 'file', contact: 'mail' }
 export function dock() {
   return (
-    '<nav class="dock" aria-label="Ride to a destination">' +
+    '<nav class="dock" aria-label="Portfolio navigation">' +
     mainIds
       .map((id, i) => {
-        const p = places.find((a) => a.id === id)!
-        return `<button style="--order:${i}" data-go="${id}" aria-label="${titleFor(id)}">${icon(p.icon, 18)}<span>${[...titleFor(id)].map((c) => '<i>' + c + '</i>').join('')}</span></button>`
+        const p = places.find((a) => a.id === id)
+        return `<button style="--order:${i}" data-go="${id}" aria-label="${titleFor(id)}">${icon(p?.icon ?? utility[id], 18)}<span>${[...titleFor(id)].map((c) => '<i>' + c + '</i>').join('')}</span></button>`
       })
       .join('') +
     '</nav>'
@@ -102,7 +84,7 @@ export const guide = () =>
       '',
     )}</div><p>Ride or turn to take over a guided trip. On touchscreens, use the joystick and hold Gallop or enable continuous galloping in settings. Drag the scene to look around.</p><button class="pill navy" data-action="map">Choose destination</button>`
 export const options = (id: string) =>
-  `<button class="pill primary" data-go="${id}">${icon('route', 17)}Ride There</button><button class="pill secondary" data-guided="${id}">Guide Me</button><button class="pill secondary" data-fast="${id}">Fast Travel</button>${id === 'home' ? '' : `<button class="pill navy" data-page="${id}">View Information</button>`}`
+  `<button class="pill primary" data-go="${id}">${icon('route', 17)}Ride There</button><button class="pill secondary" data-guided="${id}">Guide Me</button><button class="pill secondary" data-fast="${id}">Fast Travel</button><button class="pill navy" data-page="${id}">View Information</button>`
 export function worldMap() {
   return `<div class="maplayout"><div class="chart"><div class="maptools">${btn('less', 'Zoom out', 'minus')}${btn('more', 'Zoom in', 'plus')}<strong>Choose a stop</strong></div><div class="mapscroll"><div class="illustration">${atlas()}${places
     .map((p) => {
@@ -210,7 +192,7 @@ export function dashboard(stage: HTMLElement) {
   }
   function update(d: Rider, camera: string, time: number, on: boolean) {
     nearby = places
-      .filter((p) => p.id !== 'home' && proximity(p, d.pos) < 2.67)
+      .filter((p) => proximity(p, d.pos) < 2.67)
       .sort((a, b) => proximity(a, d.pos) - proximity(b, d.pos))
     if (!nearby.some((p) => p.id === choice)) choice = ''
     swap.hidden = !!d.target || nearby.length < 2
@@ -249,7 +231,7 @@ export function dashboard(stage: HTMLElement) {
     )
     path.setAttribute('points', d.target ? [d.pos, ...d.path].map(coords).join(' ') : '')
     for (const el of nav) el.classList.toggle('current', el.dataset.go === (d.target || p.id))
-    near.hidden = (!open || p.id === 'home') && !d.target
+    near.hidden = !open && !d.target
     near.title = d.target ? 'Cancel guided ride' : 'Open ' + p.name
     near.dataset.open = d.target ? '' : p.id
     const next = d.path[1] ?? d.path[0]
@@ -266,9 +248,7 @@ export function dashboard(stage: HTMLElement) {
             ' · ' +
             Math.ceil(d.remaining * 2.82) +
             ' m  ×'
-        : 'Explore ' +
-            (p.id === 'cv' ? 'CV' : p.name) +
-            (matchMedia('(pointer:coarse)').matches ? '' : '   [E]'),
+        : prompts[p.id] + (matchMedia('(pointer:coarse)').matches ? '' : '   [E]'),
     )
   }
   return update

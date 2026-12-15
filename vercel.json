@@ -26,6 +26,21 @@
       "source": "/cv/Rachit-Bhusal-Academic-CV.pdf",
       "destination": "/cv/Rachit_Bhusal_CV-9c64fb607381.pdf",
       "permanent": false
+    },
+    {
+      "source": "/research/measurement-bias",
+      "destination": "/research/shrimp-counting",
+      "permanent": true
+    },
+    {
+      "source": "/research/water-gating",
+      "destination": "/research/shrimp-counting",
+      "permanent": true
+    },
+    {
+      "source": "/research/snn-compression",
+      "destination": "/research/biosignals",
+      "permanent": true
     }
   ]
 }

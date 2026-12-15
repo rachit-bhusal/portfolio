@@ -31,7 +31,9 @@ On the homepage, Rachit lifts his hat to greet visitors. Press Escape or select 
 
 Open the weather control next to the time button to choose a season, sky and time of day. Each can follow its own automatic setting. The world uses the Russellville, Arkansas clock in `America/Chicago` and changes seasons in March, June, September and December. Weather is simulated locally. The settings and lightning switch are saved in this browser. Close the panel to see the transition. Reduced motion skips the transition and disables lightning and the lasso.
 
-Select the horse or **Explore on Horseback** to ride freely. Select a destination from the floating navigation bar for a guided ride. The map and landmark menus offer automatic riding, a route to follow manually, fast travel, and direct access to information. The map remembers visited locations for the session. Select the campus in the opening scene to read about Arkansas Tech.
+Select the horse or **Explore My World** to ride freely. Select a destination from the floating navigation bar for a guided ride. The map and landmark menus offer automatic riding, a route to follow manually, fast travel, and direct access to information. The map remembers visited locations for the session. Drag on the opening scene to orbit the stationary horse. Double-click an empty part of the scenery to center it again. Open the stable to find the riding guide, CV and contact information.
+
+The five stops are the Home Stable, Nepal, Arkansas Tech University, New York and the Research Center. At the stable, click a wooden direction board to plan a trip. At Arkansas Tech, choose Leadership to read about student council work. The four laboratory windows open AquaScan, shrimp measurement, PixelForensics and Biosignals from left to right. Skills, CV and Contact open directly from any part of the trail.
 
 | Control | Action |
 | --- | --- |
@@ -72,7 +74,7 @@ On touchscreens use the joystick, Jump and Gallop. Drag the scene to look around
 
 The landmark list in `src/world/places.ts` provides the 3D coordinates, map markers and trail stops. The outer circuit and four spokes share one graph for riding and route previews. Keep the stop on a traversable lane and the pin over the landmark. Add a corresponding panel in `src/ui.ts` and specify the footprint in the place definition for new buildings. For movable objects see `src/world/physics.ts`.
 
-To add a study, append a record in `studies` with a unique slug. Use a DOI only for an identified publication. Supply a PDF URL only for a publicly shareable copy. For a study with a new methodology, add its illustration to `src/lab.ts`. The homepage and recruiter profile use the same records. Keep the citation formatter in `src/extras.ts` and structured data in `scripts/pages.mjs` in sync when adding a new venue or paper type.
+Keep the four top-level records in exhibit order. Attach related papers to their area. Use a DOI only for an identified publication. Supply a PDF URL only for a publicly shareable copy. For a study with a new methodology, add its illustration to `src/lab.ts`. The homepage and recruiter profile use the same records. Keep the citation formatter in `src/extras.ts` and structured data in `scripts/pages.mjs` in sync when adding a new venue or paper type.
 
 The preview and download links use the same versioned PDF in `public/cv/`. Keep it byte-for-byte identical to the supplied document. For a replacement, use a new filename containing the first 12 digits of its SHA-256 hash. Update `file` in `src/ui.ts` and the compatibility redirects in `vercel.json`.
 
@@ -94,7 +96,7 @@ The endpoint checks input, origin, length, a honeypot and a per-instance submiss
 
 ## Research and assets
 
-- [AquaScan, IEEE UEMCON 2026](https://doi.org/10.1109/UEMCON70256.2026.11775526) and [shrimp detection, IEEE UEMCON 2026](https://doi.org/10.1109/UEMCON70256.2026.11775546) link to their publication records. The conference papers and unpublished drafts are not redistributed.
+- [AquaScan, IEEE UEMCON 2026](https://doi.org/10.1109/UEMCON70256.2026.11775526) and [shrimp detection, IEEE UEMCON 2026](https://doi.org/10.1109/UEMCON70256.2026.11775546) link to their publication records. The AquaScan author manuscript, a copy of the presentation without speaker notes, rendered slides and a text preview and the shrimp progress slides are in `public/research/`. The later measurement manuscript and the joint conference study share one shrimp entry.
 - [Horse Whinny, Close, A.wav](https://freesound.org/people/InspectorJ/sounds/419231/) by InspectorJ (www.jshaw.co.uk) of Freesound.org. [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The MP3 preview plays with a slight variation in pitch and speed.
 - The terrain, horse, rider, buildings, flags, demo illustrations, logo, cursor and synthesized audio are original to this project. The share image and fallback image are renders of the site and its scene.
 - Fonts are bundled locally. See [third-party notices](public/licenses) for Three.js, Cannon ES, Lucide, PDF.js, Fraunces and Geist. The respective authors retain rights to their contributions.

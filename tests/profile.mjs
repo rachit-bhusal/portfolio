@@ -77,7 +77,7 @@ try {
   }
   for (const label of ['Home', 'Explore', 'Journey']) {
     if (label === 'Explore') await page.click('[data-action=explore]')
-    if (label === 'Journey') await page.click('header [data-go=cv]')
+    if (label === 'Journey') await page.click('header [data-go=education]')
     await page.waitForTimeout(label === 'Journey' ? 500 : 2600)
     await page.evaluate(() => (window.startCalls = window.measure.calls))
     await sample(label)

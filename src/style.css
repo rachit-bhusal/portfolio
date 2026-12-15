@@ -1400,3 +1400,134 @@ pre {
     height: 31px;
   }
 }
+
+button.journey {
+  width: 100%;
+  text-align: left;
+}
+button.journey span {
+  animation: none;
+  transition: text-indent 1.25s ease;
+}
+.journey.landed span {
+  text-indent: 90%;
+}
+.switches {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 14px 0 19px;
+}
+.switches button {
+  border-radius: 18px;
+  padding: 8px 13px;
+  background: #99733818;
+  color: var(--ink);
+  font-weight: 640;
+  font-size: 14px;
+}
+.switches button:hover,
+.switches button[aria-pressed='true'] {
+  background: #183347;
+  color: #ffdea4;
+}
+.demo .switches button {
+  background: #ffffff14;
+  color: white;
+}
+.demo .switches button:is(:hover, [aria-pressed='true']) {
+  background: #ffdb99;
+  color: #132b3d;
+}
+.library select {
+  width: 100%;
+  max-width: 100%;
+  text-overflow: ellipsis;
+}
+.resource {
+  margin-block: 18px;
+  padding: 18px;
+  border-radius: 17px;
+  background: #be924314;
+}
+.pages {
+  max-height: 52vh;
+  background: #efe5d4;
+  overflow: auto;
+  padding: 12px;
+  line-height: 1.6;
+}
+.pages strong {
+  display: block;
+  font:
+    700 1.38em/1.2 Fraunces,
+    serif;
+  margin-bottom: 12px;
+}
+.pages canvas {
+  margin: auto;
+  display: block;
+}
+.viewer:fullscreen .pages,
+.viewer.big .pages {
+  max-height: calc(100dvh - 100px);
+}
+.inspection {
+  margin-block: 15px;
+  touch-action: none;
+  cursor: crosshair;
+}
+.inspection svg {
+  width: 100%;
+  display: block;
+}
+.demo label {
+  color: #fff;
+}
+.workflow {
+  color: #ffda96;
+  margin: 14px 0;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .sweep {
+    animation: scan 3.54s infinite linear;
+  }
+  @keyframes scan {
+    to {
+      transform: translateX(440px);
+    }
+  }
+  .results,
+  [data-campus]:not([hidden]),
+  .inside .paper {
+    animation: revealWork 0.28s ease-out;
+  }
+  @keyframes revealWork {
+    from {
+      opacity: 0;
+      transform: translateY(6px);
+    }
+  }
+}
+
+.reader .pages {
+  color: #172638;
+}
+.bowl svg {
+  display: block;
+  max-width: 570px;
+  margin: 8px auto;
+}
+@media (max-width: 600px) {
+  .bowl {
+    overflow: hidden;
+  }
+  .bowl svg {
+    width: 165%;
+    max-width: none;
+    margin-inline: -32.5%;
+  }
+  .demo {
+    padding: 16px;
+  }
+}

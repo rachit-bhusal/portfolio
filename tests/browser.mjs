@@ -113,7 +113,7 @@ try {
   await p.keyboard.press('Space')
   await p.waitForFunction(() => document.querySelector('#pace').textContent === 'Jump')
   await p.keyboard.press('r')
-  await click('.dock [data-go=leadership]')
+  await click('.dock [data-go=education]')
   await p.waitForFunction(
     () => document.querySelector('#map polyline').getAttribute('points')?.length > 10,
   )
@@ -124,9 +124,9 @@ try {
   await click(a('settings'))
   await click(a('restore'))
   if (!process.env.QUICK) {
-    for (const id of ['leadership', 'experience']) {
+    for (const id of ['education', 'experience']) {
       await click('.dock [data-go=' + id + ']')
-      if (id === 'experience') {
+      if (id === 'education') {
         await p.waitForFunction(
           () => document.querySelector('#where').textContent === 'East River Bridge',
         )
@@ -155,19 +155,16 @@ try {
     await click('.stops [data-pin="' + place.id + '"]')
     assert.equal(await p.locator('#selected h3').textContent(), place.name)
     await click('#selected [data-fast="' + place.id + '"]')
-    if (place.id === 'home') {
-      await p.waitForSelector('body:not(.riding)')
-      break
-    }
     await p.waitForSelector('dialog[open]:not(.mapview)')
     assert((await p.locator('dialog .inside').innerText()).length > 20, place.id)
-    if (place.id === 'leadership')
+    if (place.id === 'education') {
+      await click('.campus-tabs button:nth-child(2)')
       assert.match(await p.locator('dialog .inside').innerText(), /Vice President/)
-    if (place.id === 'cv') await p.waitForSelector('#pdf canvas')
+    }
     await p.keyboard.press('Escape')
     console.log('Visited', place.id)
   }
-  if (process.env.QUICK) await click(a('exit'))
+  await click(a('exit'))
   await click(a('sun'))
   await click(a('sun'))
   await p.waitForTimeout(1500)
@@ -218,17 +215,14 @@ try {
   for (const s of studies) {
     const r = await p.goto(base + '/research/' + s.slug)
     assert.equal(r.status(), 200)
-    assert.equal(await p.locator('.paper h2').innerText(), s.title)
+    assert.equal(await p.locator('.paper > h2').innerText(), s.title)
     await p.waitForSelector('.demo output,.demo .pause')
     const control = p.locator('.demo input')
     if (await control.count()) {
       await control.press('End')
       assert.equal(await control.inputValue(), await control.getAttribute('max'))
     }
-    if (s.slug === 'snn-compression') {
-      await click('.pause')
-      assert.equal(await p.locator('.pause').textContent(), 'Play')
-    }
+    if (s.slug === 'biosignals') assert.match(await p.locator('.demo output').innerText(), /440/)
     if (s.doi)
       assert.equal(
         await p.locator('a[href^="https://doi.org"]').getAttribute('href'),
@@ -304,7 +298,7 @@ try {
   await shot('mobile-riding', m)
   await m.tap('#map')
   await shot('mobile-map', m)
-  await m.tap('.stops [data-pin=leadership]')
+  await m.tap('.stops [data-pin=education]')
   await m.tap(a('more'))
   await m.waitForTimeout(550)
   assert(await m.locator('.illustration').evaluate((el) => el.clientWidth > 810))

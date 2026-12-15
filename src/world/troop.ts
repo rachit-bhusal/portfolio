@@ -99,7 +99,7 @@ export function troop(scene: T.Group) {
       const goalX =
         starts[i] + (wall ? 0.32 : pair ? -0.645 : 0.84) * walk * (1 - hold) + side * alarm * 0.19
       const goalZ = wall
-        ? (i === 2 ? -13.61 + (x - 2.86) * 0.127 : -12.78 - (x + 7.47) * 0.31) + 0.42 * (1 - climb)
+        ? (i === 2 ? -13.99 : -12.78 - (x + 7.47) * 0.31) + 0.42 * (1 - climb)
         : -12.67 -
           0.21 * Math.cos(clock * 1.41) -
           alarm * 0.48 +
@@ -123,7 +123,9 @@ export function troop(scene: T.Group) {
       m.rotation.y = yaw
       const look = 1 - smooth(vicinity, 1.4, 4.6)
       const aim = Math.atan2(p.x - x, p.z - z) - yaw
-      const gaze = .43 * Math.sin(clock * 2.8) * (1-look) + look * .82 * Math.sin(aim) * smooth(vicinity, .12, .64)
+      const gaze =
+        0.43 * Math.sin(clock * 2.8) * (1 - look) +
+        look * 0.82 * Math.sin(aim) * smooth(vicinity, 0.12, 0.64)
       const lean = -hold * 0.64 - air * 0.17
       const sink =
         0.038 * hold + 0.014 * landing + 0.008 * stride * (0.5 + 0.5 * Math.cos(phase * 4 * Math.PI))

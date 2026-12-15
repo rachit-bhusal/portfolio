@@ -6,36 +6,46 @@ const limestone = '#d4b58d',
   bronze = '#885237',
   pane = '#f7bb69',
   copper = '#488578'
-export function manhattan(local: T.Group, b: Batch) {
+export function manhattan(local: T.Group, b: Batch, trim: Batch, fine: Batch) {
   const rand = randomizer(485)
-  // The station occupies the original conference hall footprint. Towers sit beyond the promenade.
-  b.box(0, 0.394, 0, 3.56, 0.78, 2.11, limestone)
-  b.box(0, 0.811, 0, 3.6, 0.089, 2.18, white)
-  for (let i = -1; i < 2; i++) {
-    const x = i * 0.646
-    b.box(x, 0.36, 1.068, 0.48, 0.631, 0.049, '#274251')
-    for (let j = -2; j < 3; j++) b.box(x + j * 0.09, 0.375, 1.103, 0.019, 0.58, 0.035, bronze)
-    for (let j = 0; j < 8; j++) {
-      const p = (a: number) => [
-        x + 0.235 * Math.cos((pi * a) / 8),
-        0.534 + 0.181 * Math.sin((pi * a) / 8),
-        1.119,
-      ]
-      b.beam(p(j), p(j + 1), 0.042, white)
+  b.box(0, 1.105, 0, 3.57, 2.19, 2.11, '#954c35')
+  for (const h of [0.103, 0.88, 2.151, 2.248])
+    b.box(0, h, 0, 3.67, 0.081, 2.212, h === 2.151 ? bronze : limestone)
+  for (let i = -3; i <= 3; i++) {
+    const x = 0.492 * i
+    for (let j = 0; j < 3; j++) {
+      if (j === 0 && i === 0) continue
+      const y = [0.485, 1.219, 1.799][j]
+      trim.box(x, y, 1.066, 0.352, 0.48, 0.048, (i + 3 * j) % 4 === 0 ? pane : '#30414a')
+      trim.box(x, y - 0.233, 1.1, 0.401, 0.043, 0.084, limestone)
+      fine.box(x, y + 0.061, 1.109, 0.349, 0.025, 0.017, slate)
+      for (const d of [-1, 1]) fine.box(x + 0.06 * d, y, 1.104, 0.018, 0.46, 0.033, slate)
     }
+    trim.box(x + (0.224 * i) / Math.max(1, Math.abs(i)), 1.52, 1.079, 0.052, 1.21, 0.064, bronze)
+    for (const d of [-1, 1])
+      trim.box(1.79 * d, 1.34, i * 0.287, 0.039, 0.692, 0.206, i % 2 ? slate : pane)
   }
-  for (const s of [-1, 1]) {
-    for (let i = 0; i < 4; i++) b.tube(s * (0.32 + i * 0.328), 0.39, 1.083, 0.045, 0.77, white, 0.041, 8)
-    b.beam([0, 1.21, 1.069], [s * 1.23, 0.86, 1.069], 0.087, white)
-    b.box(s * 1.469, 0.45, 1.074, 0.336, 0.466, 0.032, pane)
+  for (const d of [-1, 1]) {
+    trim.box(d * 0.386, 0.465, 1.115, 0.096, 0.907, 0.11, limestone)
+    trim.box(d * 0.139, 0.402, 1.107, 0.231, 0.674, 0.056, slate)
+    fine.box(d * 0.062, 0.419, 1.147, 0.017, 0.214, 0.024, gold)
   }
-  b.tube(0, 1.04, 1.08, 0.136, 0.09, bronze, 0.136, 20, 0, 0, pi / 2)
-  b.tube(0, 1.04, 1.13, 0.109, 0.031, white, 0.109, 20, 0, 0, pi / 2)
-  b.beam([0, 1.123, 1.15], [0, 1.04, 1.15], 0.012, slate)
-  b.beam([0.063, 1.061, 1.15], [0, 1.04, 1.15], 0.012, slate)
-  label(local, 'IEEE UEMCON   •   NEW YORK', 0, 0.82, 1.141, 1.61, '#152d40')
-  label(local, 'Subway  ↓', 1.44, 0.193, 1.083, 0.49, '#183632')
-  const flag = banner(local, b, -1.56, 1.79, 1.08, false, 0.66)
+  label(local, '</>  •  NEW YORK', 0, 0.851, 1.212, 1.026, '#182937')
+  trim.tube(0, 1.321, 1.13, 0.233, 0.12, bronze, 0.233, 24, 0, 0, pi / 2)
+  trim.tube(0, 1.321, 1.195, 0.198, 0.025, white, 0.198, 24, 0, 0, pi / 2)
+  const hands = new Batch()
+  hands.box(0.06, 0, 0, 0.123, 0.014, 0.017, slate)
+  hands.box(0, 0.084, 0, 0.013, 0.167, 0.018, slate)
+  const clock = hands.mesh()
+  clock.position.set(0, 1.32, 1.215)
+  local.add(clock)
+  b.tube(1.135, 2.755, -0.114, 0.342, 0.61, bronze)
+  b.tube(1.135, 3.17, -0.114, 0.397, 0.224, slate, 0.01)
+  for (const y of [2.52, 2.94]) trim.tube(1.135, y, -0.114, 0.355, 0.038, slate)
+  for (const s of [-1, 1])
+    for (const d of [-1, 1])
+      trim.box(1.135 + s * 0.209, 2.403, -0.114 + d * 0.183, 0.047, 0.314, 0.047, slate)
+  const flag = banner(local, b, -2.03, 2.32, 1.47, false, 0.754)
   const skyline = new T.Group(),
     city = new Batch(),
     lit = new Batch()
@@ -259,7 +269,8 @@ export function manhattan(local: T.Group, b: Batch) {
   local.add(steam)
   const dummy = new T.Object3D()
   return (t: number, s: Climate, low: boolean) => {
-    flag(t)
+    clock.rotation.z = -t * 0.045
+    flag(t, 0.67 + s.storm * 0.33)
     festive.visible = s.festive > 0.45
     night.visible = s.night + s.sunset > 0.32
     cab.position.set(((t * 1.22) % 9) - 4.5, 0, -2.64)
@@ -268,7 +279,7 @@ export function manhattan(local: T.Group, b: Batch) {
     if (!low)
       for (let i = 0; i < 6; i++) {
         const a = (i / 6 + t * 0.42) % 1
-        dummy.position.set(-1.31 + 0.14 * a, 0.083 + a * 0.59, 1.122)
+        dummy.position.set(-1.31 + 0.14 * a, 2.281 + a * 0.59, 0.312)
         dummy.scale.setScalar(Math.sin(a * pi))
         dummy.updateMatrix()
         steam.setMatrixAt(i, dummy.matrix)

@@ -73,7 +73,7 @@ try {
   await start(1, 5, 2)
   await shot('rain')
   await start(3, 1, 6)
-  await go('new-york')
+  await go('experience')
   await shot('city')
   await p.setViewportSize({ width: 390, height: 844 })
   await p.click('[data-action=menu]')

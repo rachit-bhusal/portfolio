@@ -1,4 +1,16 @@
-# December 14, 2026 · The rider and the lasso
+# December 14, 2026 · Five stops on horseback
+
+## The five destinations
+
+| Home Stable | Nepal | Arkansas Tech |
+| --- | --- | --- |
+| ![Wooden direction boards and tea table](stable.png) | ![Pashupatinath-inspired courtyard](courtyard.png) | ![Flag and campus](campus.png) |
+| New York | Research Center | Home orbit |
+| ![Brick office](office.png) | ![Four observation windows](center.png) | ![Home camera](orbit.png) |
+
+[Rolling tumbleweed](tumbleweed.png) · [Research overview](areas.png) · [Interactive measurements](measure.png) · [Inspection and waveform](signals.png)
+
+The flags have a maximum lateral wave amplitude of 0.16 scene units on either side of the pole. The roofs and the flags share local coordinates. The temple roof reaches 1.693 and the flag starts at 1.78 at maximum deflection. The ATU flag stays at least 1.64 forward of the building origin. The New York and stable flags stay at least 1.31 and 1.525 forward. A second shader applies the same motion to the shadow.
 
 ## Portrait and navigation
 
@@ -34,24 +46,24 @@ The three-dimensional portrait is a stylized interpretation of the supplied phot
 
 ## Performance sample
 
-Windows Chrome on Intel UHD Graphics 630, ANGLE D3D11. Run `node tests/profile.mjs` with the production preview on port 4173. The script selects High at 1440 × 900 and measures 3.2 seconds of rendered frames per scene. The earlier samples are from the previous seasonal release. Both runs used simulated winter weather. The new opening sample includes the end of the greeting and the first idle swing.
+Windows Chrome on Intel UHD Graphics 630, ANGLE D3D11. Run `node tests/profile.mjs` with the production preview on port 4173. The script selects High at 1440 × 900 and measures 3.2 seconds of rendered frames per scene. The baseline was recorded on the previous release with the same campus route. Chrome used adaptive resolution for both runs.
 
 | Scene | FPS before → after | Average frame ms before → after | 95th percentile ms before → after | Draw calls before → after |
 | --- | --- | --- | --- | --- |
-| Opening scene | 53.9 → 55.4 | 18.6 → 18.1 | 21.9 → 21.6 | 12.6 → 13.5 |
-| Stationary on horseback | 61.3 → 61.8 | 16.3 → 16.2 | 19.8 → 19.0 | 38.6 → 38.4 |
-| Automatic ride toward the library | 61.9 → 63.3 | 16.2 → 15.8 | 22.5 → 21.7 | 40.6 → 39.8 |
+| Opening scene | 50.4 → 59.8 | 19.8 → 16.7 | 26.4 → 20.6 | 13.5 → 16.7 |
+| Stationary on horseback | 59.8 → 57.6 | 16.7 → 17.3 | 22.2 → 21.0 | 38.8 → 39.5 |
+| Guided campus ride | 63.8 → 59.6 | 15.7 → 16.8 | 19.2 → 20.3 | 39.7 → 33.6 |
 
-The new adaptive drawing buffers were 1137 × 710, 1238 × 773 and 1238 × 773. The moving sample averaged about 139,400 triangles, 319 active WebGL buffers and 45.8 MiB of JavaScript heap. These short runs vary with GPU load and garbage collection. They cannot establish sustained performance or predict frame rates on a physical phone.
+These samples were taken after the shader pass, before the final foliage and dust adjustments. The new adaptive buffers measured 1339 × 837, 1137 × 710 and 1187 × 742. The moving sample averaged 137,000 triangles, 331 active WebGL buffers and 43.9 MiB of JavaScript heap. Short runs vary with GPU load. Chrome touch emulation checks layout and gestures. Physical phone performance and Safari remain unmeasured.
 
 ## Reproducible tests
 
 1. Run `npm run lint`, `npm run build`, and `npm run preview`.
-2. Run `npm test`. The riding simulation runs all 324 origin and destination pairs, plus 90 departures after steering off the road. It also checks jumping, gait transitions, pivots, reverse, terrain contacts, camera lock, physical props and reset behavior. Two seconds on flat ground covered 11.28 m at canter and 17.98 m with Shift. End speeds measured 6.97 and 11.11 m/s.
-3. The browser suite visits the 18 map stops and checks the route overlay, automatic travel, keyboard input, accessible content, the six research entries, contact validation and mail draft, PDF canvas, zoom, simulated print handoff, download, reduced motion and WebGL fallback. The contact tests mock the mail provider.
+2. Run `npm test`. The riding simulation runs all 25 origin and destination pairs, plus 90 departures after steering off the road. It also checks jumping, gait transitions, pivots, reverse, terrain contacts, camera lock, physical props and reset behavior. Two seconds on flat ground covered 11.28 m at canter and 17.98 m with Shift. End speeds measured 6.97 and 11.11 m/s.
+3. The browser suite visits the five map stops and checks the route overlay, automatic travel, keyboard input, accessible content, the four research areas, contact validation and mail draft, PDF canvas, zoom, simulated print handoff, download, reduced motion and WebGL fallback. The contact tests mock the mail provider.
 4. Run `node tests/controls.mjs` to check H playback and cooldown, speed changes on Shift release, travel prompts, route persistence, cancellation and simultaneous touch inputs. Chrome emulates 390 × 844 and 844 × 390 touch screens on the desktop GPU. Physical phones and Safari require separate testing.
 
-5. Run `node tests/environment.mjs` for the calendar boundaries, 280 settings combinations, 28 season and weather pairs in Chrome, persistence, automatic reset, lightning switch, reduced motion, all nine lasso targets and rapid retargeting. It records the canvas drawing commands and Web Audio buffer starts. The test checks label centering within 4 CSS pixels. The rope origin is the projected grip on the wrist bone, inspected in the swing and catch images. This test does not measure perceived sound quality.
+5. Run `node tests/environment.mjs` for the calendar boundaries, 280 settings combinations, 28 season and weather pairs in Chrome, persistence, automatic reset, lightning switch, reduced motion, all eight lasso targets and rapid retargeting. It records the canvas drawing commands and Web Audio buffer starts. The test checks label centering within 4 CSS pixels. The rope origin is the projected grip on the wrist bone, inspected in the swing and catch images. This test does not measure perceived sound quality.
 6. Run `node tests/wildlife.mjs` to simulate 45 seconds near all six macaques at 30, 60 and 120 Hz, varying rider speed, position and neighs. At 60 Hz the largest measured joint change fell from 82.8° to 10.9° per frame. The largest body turn fell from 32.6° to 4.6°.
 7. Run `node tests/previews.mjs` to check header spacing at ten viewport widths from 320 to 1920 pixels, start a ride during the idle rope animation and refresh the gallery. Screenshots show individual frames. The articulated animals use procedural animation and bounded paths. Exhaustive checks of foot contact, clipping, wildlife motion and all season transitions require additional visual review.
 
@@ -59,3 +71,6 @@ The new adaptive drawing buffers were 1137 × 710, 1238 × 773 and 1238 × 773. 
 9. Run `node tests/branding.mjs` to refresh the link preview and fallback renders from Chrome. Rebuild the site to include the new images.
 
 [World map](map.png) · [Riding](riding.png) · [Gaits and jump](gaits.png) · [Portrait](touch-390.png) · [Landscape](touch-844.png) · [CV](mobile-cv.png)
+
+10. Run `node tests/center.mjs` for filtering, all six material views, demo controls, slides, transcripts, PDF navigation, fullscreen and direct access from desktop and touch layouts.
+11. Run `node tests/landmarks.mjs` for frontal and angled views, exhibit clicks, GPU quality levels and weather checks. Both scripts write inspection images to `tmp/`.

@@ -93,20 +93,44 @@ export function banner(
   b.ball(x, y + 0.09, z, 0.062, 0.062, 0.062, gold)
   mesh.castShadow = true
   group.add(mesh)
-  const attr = mesh.geometry.attributes.position,
-    base = attr.array.slice()
-  return (t: number) => {
-    for (let i = 0; i < attr.count; i++) {
-      const u = base[i * 3] / w + 0.5,
-        v = base[i * 3 + 1]
-      attr.setXYZ(
-        i,
-        base[i * 3] - 0.046 * u * u,
-        v + u * (0.038 * Math.sin(5 * u - 4 * t) - 0.048),
-        u * 0.119 * Math.sin(9 * u - 4.6 * t + v * 1.2) + u * 0.041 * Math.sin(16 * u - 6 * t),
-      )
+
+  // The same bounded displacement drives the cloth and its shadow. Wind affects
+  // amplitude only, so weather transitions don't jump the phase of the waves.
+  const wave = { value: new T.Vector3(0, 0, w) }
+  mesh.customDepthMaterial = new T.MeshDepthMaterial({
+    depthPacking: T.RGBADepthPacking,
+    alphaTest: 0.45,
+    map,
+    side: T.DoubleSide,
+  })
+  for (const material of [mesh.material, mesh.customDepthMaterial]) {
+    material.onBeforeCompile = (shader) => {
+      shader.uniforms.wave = wave
+      shader.vertexShader =
+        `
+       uniform vec3 wave;
+       vec3 cloth(vec3 p){
+         float u=clamp(p.x/wave.z+.5,0.,1.);
+         p.z+=wave.y*u*(.119*sin(9.*u-4.6*wave.x+p.y*1.2)+.041*sin(16.*u-6.*wave.x));
+         p.y+=u*(.038*sin(5.*u-4.*wave.x)-.048);
+         p.x-=.046*u*u;
+         return p;
+       }
+      ` +
+        shader.vertexShader
+          .replace('#include <begin_vertex>', 'vec3 transformed=cloth(position);')
+          .replace(
+            '#include <beginnormal_vertex>',
+            `
+      vec3 surface=cloth(position);
+      vec3 objectNormal=normalize(cross(cloth(position+vec3(.002,0.,0.))-surface,cloth(position+vec3(0.,.002,0.))-surface));
+      `,
+          )
     }
-    attr.needsUpdate = true
-    mesh.geometry.computeVertexNormals()
+  }
+  // Maximum envelope [x,x+w] × [z-.16,z+.16] includes every weather state.
+  mesh.geometry.boundingSphere = new T.Sphere(new T.Vector3(), Math.hypot(w, h) * 0.5 + 0.22)
+  return (t: number, wind = 1) => {
+    wave.value.set(t, Math.min(1, wind), w)
   }
 }

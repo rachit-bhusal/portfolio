@@ -189,7 +189,8 @@ kbd {
     background: var(--paper);
     border: 1px solid var(--line);
   }
-  .mapview .stops .chosen {
+  .mapview .stops button.chosen {
+    color: var(--paper);
     background: var(--ink);
   }
   .mapview .stops small {

@@ -2,21 +2,26 @@ import { GlobalWorkerOptions, getDocument } from 'pdfjs-dist'
 import worker from 'pdfjs-dist/build/pdf.worker.min.mjs?url'
 import { file } from './ui'
 GlobalWorkerOptions.workerSrc = worker
-export function viewer(box: HTMLElement) {
-  const pdf = box.querySelector<HTMLElement>('#pdf')!,
+export function viewer(box: HTMLElement, source = file) {
+  const pdf = box.querySelector<HTMLElement>('#pdf,.pages')!,
     scale = box.querySelector('span')!
   let zoom = 1,
     task: ReturnType<typeof getDocument> | undefined,
     version = 0
-  const url = () => file
+  let current = 1,
+    total = 1
+  const url = () => source
   async function refresh() {
     const n = ++version
     scale.textContent = Math.round(zoom * 100) + '%'
     try {
       if (!task) task = getDocument({ url: url() })
       const doc = await task.promise
+      total = doc.numPages
+      const output = box.querySelector('output')
+      if (output) output.textContent = current + ' / ' + total
       const pages: HTMLCanvasElement[] = []
-      for (let i = 1; i <= doc.numPages; i++) {
+      for (let i = current; i <= (output ? current : doc.numPages); i++) {
         if (n !== version || !box.isConnected) return
         const page = await doc.getPage(i),
           canvas = document.createElement('canvas')
@@ -27,7 +32,7 @@ export function viewer(box: HTMLElement) {
         canvas.width = viewport.width
         canvas.height = viewport.height
         canvas.style.width = width + 'px'
-        canvas.setAttribute('aria-label', 'CV' + ' page ' + i)
+        canvas.setAttribute('aria-label', (output ? 'Research' : 'CV') + ' page ' + i)
         await page.render({ canvas, viewport }).promise
         pages.push(canvas)
       }
@@ -38,7 +43,11 @@ export function viewer(box: HTMLElement) {
   }
   box.onclick = async (e) => {
     const a = (e.target as Element).closest('button')?.dataset.action
-    if (a === 'print') {
+    if (a === 'prev' || a === 'next') {
+      current = Math.max(1, Math.min(total, current + (a === 'next' ? 1 : -1)))
+      pdf.scrollTo(0, 0)
+      void refresh()
+    } else if (a === 'print') {
       const frame = document.createElement('iframe')
       if (!pdf.querySelector('canvas')) {
         window.open(url(), '_blank', 'noopener')

@@ -1,3 +1,4 @@
+import { bindLibrary, preview } from './research'
 import { studies, profile } from './profile'
 import { sections } from './ui'
 import { demo } from './lab'
@@ -80,11 +81,39 @@ export function setup(root: HTMLElement, id: string, visit: (id: string) => void
             : 'Unknown command. Type help.')
     }
   }
-  const el = root.querySelector<HTMLElement>('[data-study]')
-  if (el) demo(el, el.dataset.study!)
+
+  function activate() {
+    for (const el of root.querySelectorAll<HTMLElement>('[data-study]:empty'))
+      demo(el, el.dataset.study!)
+    for (const b of root.querySelectorAll<HTMLButtonElement>('[data-preview]'))
+      b.onclick = () => void preview(b)
+  }
+  activate()
+  for (const el of root.querySelectorAll<HTMLElement>('.library')) bindLibrary(el, activate)
+  for (const group of root.querySelectorAll<HTMLElement>('.campus-tabs')) {
+    const tabs = group.querySelectorAll('button')
+    tabs.forEach(
+      (tab, i) =>
+        (tab.onclick = () => {
+          tabs.forEach((el, j) => el.setAttribute('aria-pressed', String(i === j)))
+          group
+            .parentElement!.querySelectorAll<HTMLElement>('[data-campus]')
+            .forEach((el, j) => (el.hidden = i !== j))
+        }),
+    )
+  }
+  const journey = root.querySelector<HTMLElement>('.journey')
+  if (journey)
+    journey.onclick = () => {
+      journey.classList.toggle('landed')
+      journey.setAttribute('aria-pressed', String(journey.classList.contains('landed')))
+    }
+
   const cite = root.querySelector<HTMLButtonElement>('.cite')
   if (cite) {
-    const p = studies.find((p) => 'research/' + p.slug === id)!
+    const p = studies
+      .flatMap((p) => (p.related ? [p, p.related] : [p]))
+      .find((p) => p.slug === cite.dataset.cite)!
     const bib = `@inproceedings{${p.slug.replaceAll('-', '')}2026,
   title = {{${p.title}}},
   author = {${p.authors!.split(', ').join(' and ')}},

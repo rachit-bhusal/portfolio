@@ -32,88 +32,45 @@ function place(
   return { id, name, district, t, x, z, h: h + incline(x, z), icon, w, d, rotation }
 }
 const east = -Math.PI / 2,
-  west = -east,
   south = Math.PI
 export const places = [
-  place('about', 'Nepal', 'Kathmandu', 0, 0, -15, 4.6, 'mountain', 1.23, 1.23),
-  place('education', 'Campus', 'University Green', 24, 18, 0, 2.95, 'graduation', 2, 0.86, east),
-  place('new-york', 'New York', 'Conference Quay', 13, 13.2, -10.7, 4.6, 'city', 1.8, 1.12),
-  place('research', 'AI lab', 'Research Park', 48, 0, 15, 3.4, 'flask', 1.43, 1.43, south),
+  place('home', 'Home Stable', 'Welcome', -1, -3.8, -3.12, 2.7, 'home', 1.87, 1.22),
+  place('about', 'Nepal', 'Kathmandu', 0, 0, -15, 4.36, 'mountain', 1.42, 1.62),
   place(
-    'experience',
-    'Software district',
-    'Engineering Row',
-    72,
-    -18,
+    'education',
+    'Arkansas Tech University',
+    'University Green',
+    24,
+    18,
     0,
-    2.78,
-    'briefcase',
-    2.05,
-    1,
-    west,
-  ),
-  place('skills', 'Tech hub', 'Developer Studio', 78, -16.5, -5.6, 1.95, 'code', 1.05, 0.66, west),
-  place('contact', 'Post office', 'Pine Valley', 61, -13, 10, 2.17, 'mail', 0.81, 0.68, south),
-  place('namaste', 'Momo stop', 'Old Town', 5, 5, -14, 1.93, 'coffee', 0.81, 0.7),
-  place('leadership', 'Student Council', 'Arkansas Tech', 30, 16.5, 5.8, 2.3, 'people', 1.05, 0.8, east),
-  place('cv', 'Library', 'Campus Library', 18, 16.5, -5.6, 2.55, 'file', 1.06, 0.77, east),
-  place(
-    'research/aquascan',
-    'Aquarium',
-    'Aquaculture Center',
-    43,
-    5.1,
-    14,
-    1.82,
-    'fish',
-    1.15,
-    0.62,
-    south,
-  ),
-  place(
-    'research/shrimp-counting',
-    'Shrimp station',
-    'Aquaculture Center',
-    53,
-    -5.2,
-    14,
-    1.75,
-    'flask',
-    1,
-    0.62,
-    south,
-  ),
-  place(
-    'research/pixelforensics',
-    'PixelForensics',
-    'Imaging Lab',
-    36,
-    12.4,
-    10.7,
+    2.95,
+    'graduation',
     2,
-    'code',
-    1,
-    0.6,
-    south,
+    0.86,
+    east,
   ),
+  place('experience', 'New York', 'Professional Experience', 13, 13.2, -10.7, 3.3, 'city', 1.8, 1.12),
   place(
-    'research/snn-compression',
-    'Neural signals',
-    'Signal Lab',
-    57,
-    -9.7,
-    12.35,
-    1.95,
-    'code',
-    1,
-    0.6,
+    'research',
+    'Research Center',
+    'Research & Innovation',
+    48,
+    0,
+    15,
+    2.68,
+    'flask',
+    2.13,
+    1.17,
     south,
   ),
-  place('outlook', 'Lookout', 'Himalayan Pass', 85, -11.4, -11.8, 2, 'mountain', 0.65, 0.46),
-  place('tea', 'Tea house', 'Village Trail', 91, -5, -14, 1.93, 'coffee', 0.81, 0.7),
-  place('gym', 'Gym', 'Recreation Park', 66, -16.6, 5.85, 1.75, 'gym', 1, 0.52, west),
-  place('home', 'Home', 'Welcome Meadow', -1, -1.65, -2.45, 1.75, 'home', 0.071, 0.071),
 ]
+export const prompts: Record<string, string> = {
+  home: 'Welcome to My World',
+  about: 'Discover My Story',
+  education: 'Explore My Education',
+  experience: 'View My Professional Journey',
+  research: 'Explore My Research',
+}
 export type Place = (typeof places)[number]
 export const stopAt = (p: Place) => (p.t === -1 ? spawn : road(p.t))
 export const proximity = (p: Place, a: Point) =>
@@ -147,13 +104,15 @@ export const trees = groves.flatMap(([x, z], i) =>
 export const fences: number[][] = []
 for (const side of [-1, 1]) {
   for (const offset of [-1, 1]) {
-    for (const a of [2.6, 10.6]) fences.push([side * a, offset * 1.56, side * (a + 2.45), offset * 1.63])
+    for (const a of [2.6, 10.6])
+      if (a !== 2.6 || side > 0 || offset > 0)
+        fences.push([side * a, offset * 1.56, side * (a + 2.45), offset * 1.63])
     fences.push([side * 1.68, offset * 5.1, side * 1.82, offset * 8.3])
   }
 }
 fences.push(
   [-6.6, -13.05, -8.45, -12.45],
-  [2, -13.72, 3.6, -13.52],
+
   [-10, 6.5, -8.5, 7.7],
   [10.8, -6, 11.9, -4.85],
 )

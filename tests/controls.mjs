@@ -48,7 +48,7 @@ try {
     await key('Escape')
     await wait(850)
   }
-  for (const id of ['about', 'education', 'experience', 'research', 'new-york']) {
+  for (const id of ['about', 'education', 'experience', 'research', 'home']) {
     await fast(id)
     await p.screenshot({ path: 'tmp/' + id + '.png' })
     await p.tap('#near')

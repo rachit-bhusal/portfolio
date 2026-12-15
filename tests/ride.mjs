@@ -23,7 +23,7 @@ for (const from of places)
   }
 console.log(places.length ** 2, 'automatic trips reached the correct destination')
 d.reset()
-d.go('leadership')
+d.go('education')
 d.keys.add('w')
 for (let i = 0; i < 60; i++) d.tick(0.01)
 assert.equal(d.target, '')
@@ -98,7 +98,7 @@ for (const hz of [30, 60, 120]) {
   }
 }
 d.reset()
-d.go('leadership')
+d.go('education')
 let steps = 0
 for (let i = 0; i < 360; i++) {
   d.tick(0.01)

@@ -9,13 +9,18 @@ export function hemp(canvas: HTMLCanvasElement) {
   const links = Array.from({ length: count + 1 }, point),
     prev = links.map(point)
   const loop = Array.from({ length: 56 }, point)
-  let live = false,
+  let impact = 1,
+    latched = false,
+    dustX = 0,
+    dustY = 0,
+    live = false,
     w = 0,
     h = 0,
     last = 0
-  const width = () => Math.min(4.3, Math.max(2.65, innerWidth * 0.00245))
+  const width = () => Math.min(4.6, Math.max(3.1, innerWidth * 0.00274))
   function reset() {
-    live = false
+    live = latched = false
+    impact = 1
     canvas.hidden = true
     canvas.dataset.state = 'rest'
   }
@@ -29,7 +34,7 @@ export function hemp(canvas: HTMLCanvasElement) {
     wind: number,
   ) {
     const length = Math.hypot(ax - bx, ay - by)
-    const slack = (1 - 0.83 * tight) * Math.min(46, length * 0.139)
+    const slack = (1 - 0.94 * tight) * Math.min(60, length * 0.184)
     const rest = Math.hypot(length, slack * 2.16) / count
     const steps = Math.max(1, Math.ceil(dt * 100))
     const delta = dt / steps
@@ -57,7 +62,7 @@ export function hemp(canvas: HTMLCanvasElement) {
           q.x = p.x
           q.y = p.y
           p.x += dx + wind * 180 * delta * delta
-          p.y += dy + 1850 * delta * delta
+          p.y += dy + 2110 * delta * delta
         }
       }
       last = delta
@@ -124,18 +129,36 @@ export function hemp(canvas: HTMLCanvasElement) {
     g.lineWidth = thickness * 0.7
     g.strokeStyle = '#e1b16d'
     g.stroke()
-    g.lineWidth = thickness * 0.61
-    g.setLineDash([0.41, thickness * 0.86])
-    g.strokeStyle = '#996035'
-    g.stroke()
-    g.translate(-0.44, -0.65)
-    g.lineDashOffset = -0.94
-    g.strokeStyle = '#ffe2a9'
-    g.lineWidth = thickness * 0.39
-    g.stroke()
-    g.translate(0.44, 0.65)
-    g.lineDashOffset = 0
-    g.setLineDash([])
+    // Space the turns by arc length. Each ridge curves across the cord
+    // from the shaded edge to the sunlit edge, following its local tangent.
+    const twists = new Path2D()
+    let step = thickness * 0.37
+    for (let i = from; i < to; i++) {
+      const a = at(i),
+        b = at(i + 1),
+        len = Math.hypot(b.x - a.x, b.y - a.y)
+      if (len < 0.001) continue
+      const tx = (b.x - a.x) / len,
+        ty = (b.y - a.y) / len
+      const dx = (tx * 0.29 - ty * 0.38) * thickness,
+        dy = (ty * 0.29 + tx * 0.38) * thickness
+      for (; step < len; step += thickness * 0.94) {
+        const x = a.x + step * tx,
+          y = a.y + step * ty
+        twists.moveTo(x - dx, y - dy)
+        twists.quadraticCurveTo(x + tx * 0.85, y + ty * 0.85, x + dx, y + dy)
+      }
+      step -= len
+    }
+    g.lineWidth = thickness * 0.31
+    g.strokeStyle = '#885026'
+    g.stroke(twists)
+    g.save()
+    g.translate(-0.64, -0.73)
+    g.lineWidth = thickness * 0.28
+    g.strokeStyle = '#ffe4a6'
+    g.stroke(twists)
+    g.restore()
   }
   function draw(
     dt: number,
@@ -164,6 +187,30 @@ export function hemp(canvas: HTMLCanvasElement) {
     }
     g.clearRect(0, 0, w, h)
     g.globalAlpha = Math.min(1, power * 2)
+    if (tension > 0.19 && !latched) {
+      impact = 0
+      dustX = cx
+      dustY = cy
+    }
+    latched = tension > 0.19
+    impact += dt * 1.19
+    if (impact < 1) {
+      // A short radial puff from the cinch, then grit falls back under gravity.
+      g.save()
+      const spread = 1 - (1 - impact) ** 3
+      for (let j = 0; j < 52; j++) {
+        const a = j * 2.39996,
+          r = spread * (24 + ((j * 41) % 51))
+        const x = dustX + r * Math.cos(a) + wind * impact * 10
+        const y = dustY + r * Math.sin(a) * 0.44 + impact * impact * 36
+        g.globalAlpha = (1 - impact) ** 2 * (j < 10 ? 0.19 : 1)
+        g.fillStyle = j % 3 ? '#ffd38a' : '#c38a48'
+        g.beginPath()
+        g.arc(x, y, j < 10 ? 5 + 17 * impact : 1 + (j % 4) * 0.35, 0, tau)
+        g.fill()
+      }
+      g.restore()
+    }
     const widthPx = width()
     const slant = Math.cos(tilt),
       sin = Math.sin(tilt)
@@ -207,7 +254,16 @@ export function hemp(canvas: HTMLCanvasElement) {
     strand(loop, 0, 28, widthPx, true)
     g.save()
     g.translate(knot.x, knot.y)
-    g.rotate(tilt + 0.24)
+    g.rotate(tilt + 0.28 + 0.4 * Math.sin(phase) * (1 - tension))
+    // Spliced eye and short bound tail
+    g.beginPath()
+    g.ellipse(-4, 1, 5.37, 3.49, -0.38, 0, tau)
+    g.lineWidth = widthPx + 1
+    g.strokeStyle = '#512e15'
+    g.stroke()
+    g.lineWidth = widthPx - 1
+    g.strokeStyle = '#e0ac66'
+    g.stroke()
     for (let i = -1; i <= 1; i++) {
       g.beginPath()
       g.ellipse(i * 3, 0, 2.6, 4.3, 0.25, 0, tau)

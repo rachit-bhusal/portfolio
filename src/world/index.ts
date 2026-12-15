@@ -1,3 +1,4 @@
+import { studies } from '../profile'
 import { orchards } from './pasture'
 import { resolve, settings, type Climate } from '../climate'
 import { atmosphere } from './atmosphere'
@@ -49,6 +50,12 @@ export function createWorld(stage: HTMLElement, visit: (id: string) => void, fal
     shadow = shade()
   const haze = new T.FogExp2('#ffdba1', 0.056)
   scene.fog = haze
+  // Populate depth with the rider before shading the hills and pasture.
+  horse.mesh.renderOrder = -5
+  const backdrop = clay.clone()
+  hero.group.traverse((o) => {
+    if (o instanceof T.Mesh && o.material === clay) o.material = backdrop
+  })
   scene.add(world, hero.group, horse.mesh, shadow)
   const contacts = new T.InstancedMesh(shadow.geometry, shadow.material, 4)
   const patch = new T.Object3D()
@@ -99,6 +106,8 @@ export function createWorld(stage: HTMLElement, visit: (id: string) => void, fal
             o.name === 'Timber' ||
             o.name === 'Canopy' ||
             o.name === 'Facade' ||
+            o.name === 'Flag of Nepal' ||
+            o.name === 'US flag' ||
             o instanceof T.SkinnedMesh
         })
         physical = physics(world, ride)
@@ -112,11 +121,13 @@ export function createWorld(stage: HTMLElement, visit: (id: string) => void, fal
   }
   const pins = [...stage.querySelectorAll<HTMLElement>('.pin')]
   const reduce = matchMedia('(prefers-reduced-motion: reduce)')
-  const climate = atmosphere(scene, soil, horse.mesh.material, resolve(settings()), audio)
+  const climate = atmosphere(scene, soil, horse.mesh.material, resolve(settings()), audio, backdrop)
   const env = climate.state
   let rope: ReturnType<typeof lasso> | undefined = lasso(horse, audio, reduce)
   let neigh = 0
-  const controls = rig(canvas, ride, reduce),
+  const controls = rig(canvas, ride, reduce, () => {
+      dirty = true
+    }),
     camera = controls.camera
   let accumulator = 0,
     hudTime = 0
@@ -269,7 +280,7 @@ export function createWorld(stage: HTMLElement, visit: (id: string) => void, fal
       .lerp(warm, sunset * 0.47)
       .lerp(night, dark * 0.52 + winter * 0.08)
     sky.groundColor.set('#f3c490').lerp(day, winter).lerp(night, dark)
-    sky.intensity = 1.77 - 0.22 * dark + 0.31 * flash - 0.26 * rain
+    sky.intensity = 1.77 - 0.13 * dark + 0.31 * flash - 0.26 * rain
     sun.intensity =
       (2.48 + 0.28 * summer - 0.43 * sunset) * (1 - 0.59 * cloud) * (1 - 0.34 * dark) + 0.61 * flash
     sun.color
@@ -317,7 +328,7 @@ export function createWorld(stage: HTMLElement, visit: (id: string) => void, fal
         hudTime = now
       }
     } else {
-      hero.update(t)
+      hero.update(t, env.storm)
       orchard(env)
       if (frame === 1) updateHud(ride, controls.name, theme, false)
     }
@@ -337,8 +348,7 @@ export function createWorld(stage: HTMLElement, visit: (id: string) => void, fal
     if (mode || pins.some((pin) => !pin.hidden)) project()
     renderer.render(scene, camera)
     if (arrived) {
-      if (arrived === 'home') explore(false)
-      else visit(arrived)
+      visit(arrived)
     }
     if (!stage.classList.contains('ready')) stage.classList.add('ready')
   }
@@ -352,7 +362,7 @@ export function createWorld(stage: HTMLElement, visit: (id: string) => void, fal
     ray.setFromCamera(pointer, camera)
     if (!mode) {
       if (ray.intersectObject(horse.mesh).length) explore(true)
-      else if (ray.intersectObject(hero.campusView, true).length) visit('education')
+      else if (ray.intersectObject(hero.stableView, true).length) visit('home')
       return
     }
     const hit = ray.intersectObject(world, true).find(({ object }) => {
@@ -365,20 +375,28 @@ export function createWorld(stage: HTMLElement, visit: (id: string) => void, fal
     while (landmark && landmark.parent !== world) landmark = landmark.parent
     if (
       landmark?.name === 'about' &&
-      Math.hypot(hit.point.x - 0.7, hit.point.z + 13.8) < 0.22 &&
+      Math.hypot(hit.point.x - 1.15, hit.point.z + 13.15) < 0.22 &&
       Math.abs(hit.point.y - 1.76) < 0.21
     ) {
       audio.bell()
       return
     }
-    if (landmark?.name === 'experience' && hit.point.y > 1.01 && hit.point.y < 1.84) {
-      // Local x points south-to-north along the west-facing row of workstations.
-      const station = Math.round((1.47 - hit.point.z) / 0.98)
-      if (station >= 0 && station < 4) {
-        visit('experience')
-        const cards = document.querySelectorAll<HTMLDetailsElement>('#panel .inside details')
-        cards.forEach((card, i) => (card.open = i === station + 2))
-        cards[station + 2]?.scrollIntoView({ block: 'center' })
+    if (hit.object.userData.route) {
+      visit('destination/' + hit.object.userData.route)
+      return
+    }
+    if (landmark?.name === 'research') {
+      const pane = landmark.worldToLocal(hit.point.clone())
+      // Glass panes follow the same left-to-right order as the library.
+      if (
+        pane.z > 0.84 &&
+        pane.y > 0.4 &&
+        pane.y < 1.28 &&
+        Math.abs(pane.x) > 0.55 &&
+        Math.abs(pane.x) < 2
+      ) {
+        const index = pane.x < -1.27 ? 0 : pane.x < 0 ? 1 : pane.x < 1.27 ? 2 : 3
+        visit('research/' + studies[index].slug)
         return
       }
     }
@@ -395,8 +413,7 @@ export function createWorld(stage: HTMLElement, visit: (id: string) => void, fal
   }
   function trip(id: string, fast = false, guided = false) {
     if (reduce.matches && !fast && !guided) {
-      if (id === 'home') explore(false)
-      else visit(id)
+      visit(id)
       return
     }
     explore(true)
@@ -409,13 +426,10 @@ export function createWorld(stage: HTMLElement, visit: (id: string) => void, fal
       previousZ = ride.pos.z
       previousAngle = ride.angle
       if (fast) {
-        if (id === 'home') explore(false)
-        else {
-          dirty = true
-          requestAnimationFrame(() => {
-            if (mode && request === ticket) visit(id)
-          })
-        }
+        dirty = true
+        requestAnimationFrame(() => {
+          if (mode && request === ticket) visit(id)
+        })
       }
     })
   }
@@ -526,6 +540,7 @@ export function createWorld(stage: HTMLElement, visit: (id: string) => void, fal
       scene.traverse((m) => {
         if (m instanceof T.Mesh || m instanceof T.Points) {
           if (m instanceof T.SkinnedMesh && m !== horse.mesh) m.skeleton.dispose()
+          m.customDepthMaterial?.dispose()
           m.geometry.dispose()
           if (m.material.map) m.material.map.dispose()
           m.material.dispose()

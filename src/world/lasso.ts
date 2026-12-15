@@ -240,7 +240,7 @@ export function lasso(
     if (target && catchAge >= 0.295 && catchAge - dt < 0.295) audio.rope('throw')
     if (!target && cast === 1) audio.rope('return')
     if (!target) cast = clamp(cast - dt / 0.49)
-    else if (ready && (cast > 0 || catchAge > 0.295)) cast = clamp(cast + dt / 0.431)
+    else if (ready && (cast > 0 || catchAge > 0.295)) cast = clamp(cast + dt / 0.409)
     const flight = ease(cast)
     const tight = target ? ease((catchAge - 0.69) / 0.21) * flight : 0
     if (tight > 0.07 && target && !target.button.classList.contains('caught')) {
@@ -271,8 +271,8 @@ export function lasso(
     head.rotation.y += aim + gesture * 0.389
     head.rotation.x += -0.32 * raise + 0.145 * ease((age - 1.14) / 0.32) * hatLift
     smile.scale.set(1 + 0.09 * smiling, 1 + 0.52 * smiling, 1)
-    chest.rotation.z += 0.086 * raise - 0.028 * grip
-    chest.rotation.x += 0.033 * grip - 0.066 * raise + 0.02 * raise * Math.sin(phase)
+    chest.rotation.z += 0.086 * raise - 0.028 * grip - 0.051 * tight
+    chest.rotation.x += 0.033 * grip - 0.066 * raise + 0.042 * tight + 0.02 * raise * Math.sin(phase)
     hat.position.copy(hatRest)
     hat.position.y += hatLift * 0.158
     hat.position.z += hatLift * 0.042
@@ -299,12 +299,12 @@ export function lasso(
           a,
         ),
         T.MathUtils.lerp(
-          2.571 + 0.054 * Math.cos(phase) * swing - 0.189 * flight,
+          2.571 + 0.054 * Math.cos(phase) * swing - 0.154 * flight + 0.054 * tight,
           pat ? 1.85 + 0.037 * Math.sin(rest * 9) : 2.423,
           a,
         ),
         T.MathUtils.lerp(
-          0.114 + 0.118 * Math.cos(phase) * swing + 0.334 * flight,
+          0.114 + 0.118 * Math.cos(phase) * swing + 0.342 * flight - 0.125 * tight,
           pat ? 0.603 : 0.207,
           a,
         ),
@@ -327,7 +327,7 @@ export function lasso(
       }
       for (let remain = dt; remain > 0; remain -= 0.01) {
         const step = Math.min(0.01, remain)
-        item.velocity += (530 * ((selected ? tight : 0) - item.pull) - 29 * item.velocity) * step
+        item.velocity += (610 * ((selected ? tight : 0) - item.pull) - 26 * item.velocity) * step
         item.pull += item.velocity * step
       }
       if (!selected && Math.abs(item.pull) < 0.001 && Math.abs(item.velocity) < 0.02) {
@@ -364,7 +364,7 @@ export function lasso(
       const k = flight < 0.08 ? 1 : 1 - Math.exp(-23 * dt)
       x += (b.left + b.width * 0.5 - x) * k
       y += (b.top + b.height * 0.5 - y) * k
-      rx += (b.width * 0.5 + 22 - 15 * tight - rx) * k
+      rx += (b.width * 0.5 + 22 - 16 * tight - rx) * k
       ry += (b.height * 0.5 + 14 - 12 * tight - ry) * k
     }
     head.localToWorld(tip.set(0, 0.665, 0)).project(camera)
@@ -378,7 +378,7 @@ export function lasso(
       T.MathUtils.lerp(ax + (tx - ax) * spread, x, flight) +
       Math.sin(flight * Math.PI) * (x < ax ? -26 : 26)
     const cy =
-      T.MathUtils.lerp(ay + (ty - ay) * spread, y, flight) - Math.sin(flight * Math.PI) * h * 0.044
+      T.MathUtils.lerp(ay + (ty - ay) * spread, y, flight) - Math.sin(flight * Math.PI) * h * 0.059
     const coil = recovery ? Math.sin((raise / 0.43) * Math.PI) * Math.min(26, w * 0.04) : 0
     const width = coil + T.MathUtils.lerp(r * (0.97 + 0.103 * Math.sin(phase)), rx, flight)
     const height =

@@ -19,6 +19,17 @@ export const fixedBlocks = places.map((p) => [
   p.z,
   ...(p.rotation % Math.PI ? [p.d, p.w] : [p.w, p.d]),
 ])
+// Courtyard walls, outbuildings and freestanding flag bases.
+fixedBlocks.push(
+  [-5.79, -1.435, 0.053],
+  [-1.56, -1.61, 0.065],
+  [1.15, -13.15, 0.243, 0.059],
+  [-1.75, -13.06, 0.064],
+  [16.2, -2.24, 0.064],
+  [11.17, -9.23, 0.064],
+)
+for (const side of [-1, 1])
+  fixedBlocks.push([side * 2.64, -15.37, 0.8, 0.79], [side * 2.78, -13.99, 0.94, 0.1])
 for (const [x, z, a, b] of fences) {
   const n = Math.ceil(Math.hypot(a - x, b - z) / 0.13)
   for (let i = 0; i <= n; i++) fixedBlocks.push([x + ((a - x) * i) / n, z + ((b - z) * i) / n, 0.047])
@@ -181,7 +192,7 @@ export function riding(trees: number[][]) {
       if (!path.length) {
         const p = places.find((p) => p.id === target)!
         const yaw = angleDiff(Math.atan2(p.x - pos.x, p.z - pos.z) - angle)
-        if (p.id !== 'home' && Math.abs(yaw) > 0.025) {
+        if (Math.abs(yaw) > 0.025) {
           path.push(stopAt(p))
           speed = vel.x = vel.z = 0
           turnRate = Math.max(-3.3, Math.min(3.3, yaw * 10))

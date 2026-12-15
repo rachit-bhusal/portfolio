@@ -68,13 +68,13 @@ try {
   await wait(860)
   await save('lasso-idle')
   const nav = p.locator('header .dock button')
-  assert.equal(await nav.count(), 9)
+  assert.equal(await nav.count(), 8)
   assert(
     await p
       .locator('.home header,.home header .brand,.home header .dock')
       .evaluateAll((nodes) => nodes.every((el) => getComputedStyle(el).borderBottomWidth === '0px')),
   )
-  for (let i = 0; i < 9; i++) {
+  for (let i = 0; i < 8; i++) {
     const b = nav.nth(i)
     await b.hover()
     await p.waitForFunction(
@@ -117,7 +117,7 @@ try {
   }
   assert.equal(await p.evaluate(() => window.swishes), 0)
   await p.click('[data-action=audio]')
-  for (const i of [0, 7, 3, 1, 6, 2, 8, 4]) await nav.nth(i).hover()
+  for (const i of [0, 7, 3, 1, 6, 2, 5, 4]) await nav.nth(i).hover()
   await wait(980)
   assert.equal(await p.locator('#lasso').count(), 1)
   assert.equal(await p.locator('header .caught').count(), 1)
@@ -128,7 +128,7 @@ try {
   assert(
     await nav.evaluateAll((buttons) => buttons.every((b) => !b.querySelector('span').style.transform)),
   )
-  console.log('All 9 text centers, rapid retarget, mute, swish and release OK')
+  console.log('All 8 text centers, rapid retarget, mute, swish and release OK')
   const env = '[data-action=environment]'
   await p.click(env)
   await p.selectOption('#season', '3')

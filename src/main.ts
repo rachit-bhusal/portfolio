@@ -74,9 +74,17 @@ function fallback() {
 function visit(id: string) {
   const dest = places.find((p) => id === 'destination/' + p.id)
   release()
+  const previous = panel.open ? panel.dataset.id : ''
+  panel.dataset.id = id
   panel.classList.toggle('drawer', id === 'menu')
-  panel.innerHTML = `<div class="paneltop"><h2 id="panelTitle">${dest ? dest.name : id.startsWith('research/') ? 'Research' : id === 'map' ? 'Destinations' : name(id)}</h2>${btn('close', 'Close')}</div><div class="inside">${dest ? `<p class="kicker">${dest.district}</p><div class="destOptions">${options(dest.id)}</div>` : content(id)}</div>`
-  panel.classList.toggle('wide', id === 'cv')
+  panel.innerHTML = `<div class="paneltop">${previous && previous !== id ? btn('back', 'Go back', 'back') : ''}<h2 id="panelTitle">${dest ? dest.name : id.startsWith('research/') ? 'Research' : id === 'map' ? 'Destinations' : name(id)}</h2>${btn('close', 'Close')}</div><div class="inside">${dest ? `<p class="kicker">${dest.district}</p><div class="destOptions">${options(dest.id)}</div>` : content(id)}</div>`
+  const back = panel.querySelector<HTMLButtonElement>('[data-action=back]')
+  if (back && previous)
+    back.onclick = () => {
+      panel.dataset.id = ''
+      visit(previous)
+    }
+  panel.classList.toggle('wide', id === 'cv' || id.startsWith('research'))
   if (!panel.open) panel.showModal()
   panel.scrollTop = 0
   panel.classList.toggle('mapview', id === 'map')
@@ -110,6 +118,10 @@ function visit(id: string) {
   }
   if (id === 'terminal') $('#shell input').focus()
   else $('[data-action=close]').focus({ preventScroll: true })
+  if (isHome && history.state?.panel && !sections.includes(id) && !id.startsWith('research/')) {
+    history.replaceState(null, '', '/')
+    document.title = title
+  }
   if (isHome && ([...sections].includes(id) || id.startsWith('research/'))) {
     history[history.state?.panel ? 'replaceState' : 'pushState']({ panel: id }, '', '/' + id)
     document.title = name(id) + ' | Rachit Bhusal'
@@ -163,7 +175,7 @@ function trip(id: string) {
     pending = id
     return
   }
-  if (id === 'home' && !world.mode) return
+  if (id === 'home' && !world.mode) return visit('home')
   if (id === 'explore') {
     world.explore(true)
     $('[data-action=exit]').focus({ preventScroll: true })
@@ -174,6 +186,7 @@ document.addEventListener('click', async (e) => {
   if (!el || e.ctrlKey || e.metaKey || e.shiftKey) return
   chime()
   const { action, page, go } = el.dataset
+  if (el.closest('.reader')) return
   if (page && isHome) {
     e.preventDefault()
     visit(page)
@@ -200,9 +213,9 @@ document.addEventListener('click', async (e) => {
     return
   }
   if (go) {
+    if (!places.some((p) => p.id === go)) return visit(go)
     if (
       world &&
-      go !== 'home' &&
       (el.closest('.drawer') || el.classList.contains('pin')) &&
       !matchMedia('(prefers-reduced-motion: reduce)').matches
     )
@@ -211,8 +224,7 @@ document.addEventListener('click', async (e) => {
     return
   }
   if (el.id === 'near') {
-    if (el.dataset.open === 'home') world?.explore(false)
-    else if (el.dataset.open) visit(el.dataset.open)
+    if (el.dataset.open) visit(el.dataset.open)
     else world?.ride.stop()
     return
   }

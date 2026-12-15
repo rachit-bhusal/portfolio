@@ -1,53 +1,4 @@
-import { Batch, slate, red, gold, white, timber, glass, cyan, pi } from './kit'
-export function temple(b: Batch, x: number, z: number) {
-  for (let i = 0; i < 3; i++)
-    b.box(
-      x,
-      0.085 + i * 0.16,
-      z,
-      2.45 - i * 0.23,
-      0.17,
-      2.45 - i * 0.23,
-      i === 1 ? '#aea390' : '#f8dfbd',
-    )
-  for (let i = 0; i < 3; i++) {
-    const y = 0.48 + i * 0.94,
-      s = 1 - i * 0.215
-    b.box(x, y + 0.33, z, s * 1.8, 0.67, s * 1.8, '#a6301a')
-    for (let j = -1; j <= 1; j += 2)
-      for (let k = -1; k <= 1; k += 2) {
-        b.box(x + j * s * 0.94, y + 0.36, z + k * s * 0.94, 0.105, 0.78, 0.105, timber)
-        b.box(x + j * 0.41 * s, y + 0.35, z + k * 0.91 * s, 0.49 * s, 0.49, 0.04, '#452734')
-        b.box(x + j * 0.91 * s, y + 0.35, z + k * 0.41 * s, 0.04, 0.49, 0.49, '#452734')
-      }
-    for (let k = -3; k <= 3; k++) {
-      b.box(x + k * 0.21 * s, y + 0.34, z + 0.94 * s, 0.035, 0.56, 0.045, '#ff9443')
-    }
-    b.box(x, y + 0.64, z, 2.18 * s, 0.13, s * 2.18, gold)
-    for (let k = 0; k < 4; k++) {
-      const edge = (j: number, r: number, h: number) => [
-        x + Math.cos(((j + 0.5) * pi) / 2) * r * s,
-        y + h,
-        z + Math.sin(((j + 0.5) * pi) / 2) * r * s,
-      ]
-      for (let j = 0; j < 8; j++) {
-        const a = edge(k, 2, 0.85),
-          d = edge(k + 1, 2, 0.85),
-          mid = [(a[0] + d[0]) / 2, y + 0.67, (a[2] + d[2]) / 2]
-        const p = (f: number) =>
-          a.map((v, i) => (1 - f) ** 2 * v + 2 * f * (1 - f) * mid[i] + f * f * d[i])
-        const inner = (f: number) =>
-          edge(k, 0.62, 1.22).map((v, i) => v * (1 - f) + edge(k + 1, 0.62, 1.22)[i] * f)
-        b.quad(p(j / 8), p((j + 1) / 8), inner((j + 1) / 8), inner(j / 8), j % 2 ? '#283345' : '#394859')
-        b.beam(p(j / 8), p((j + 1) / 8), 0.07, red)
-      }
-      b.beam(edge(k, 2, 0.85), edge(k, 0.62, 1.22), 0.054, gold)
-      b.ball(...(edge(k, 2, 0.86) as [number, number, number]), 0.07, 0.09, 0.07, gold)
-    }
-  }
-  b.tube(x, 3.82, z, 0.25, 0.72, gold, 0)
-  b.ball(x, 3.93, z, 0.125, 0.125, 0.125, gold)
-}
+import { Batch, red, white, timber, glass, pi } from './kit'
 export function house(b: Batch, x: number, z: number, s: number, color: string) {
   b.box(x, 0.55 * s, z, 1.53 * s, 1.12 * s, 1.26 * s, white)
   for (const k of [-1, 1]) {
@@ -59,34 +10,6 @@ export function house(b: Batch, x: number, z: number, s: number, color: string) 
   }
   b.box(x, 0.37 * s, z + 0.65 * s, 0.39 * s, 0.75 * s, 0.05, timber)
   b.box(x + 0.39 * s, 1.46 * s, z - 0.21 * s, 0.27 * s, 0.62 * s, 0.3 * s, timber)
-}
-export { campus } from './campus'
-export function lab(b: Batch, x: number, z: number) {
-  for (const [y, r, h, c] of [
-    [0.12, 1.49, 0.24, white],
-    [0.29, 1.4, 0.12, slate],
-    [0.77, 1.31, 0.9, '#147da2'],
-    [1.23, 1.46, 0.16, white],
-    [1.37, 1.31, 0.09, cyan],
-    [1.49, 1.28, 0.16, slate],
-  ] as const)
-    b.tube(x, y, z, r, h, c, r, 24)
-  for (let i = 0; i < 12; i++)
-    b.box(
-      x + 1.34 * Math.sin((i * pi) / 6),
-      0.8,
-      z + 1.34 * Math.cos((i * pi) / 6),
-      0.095,
-      1,
-      0.09,
-      white,
-      (i * pi) / 6,
-    )
-  b.ball(x, 1.53, z, 1.14, 1.07, 1.14, '#8cd4ed')
-  b.box(x, 2.32, z, 0.57, 0.22, 1.42, slate, 0, 0, -0.3)
-  b.tube(x, 2.58, z + 0.64, 0.25, 1.24, white, 0.32, 16, 0, 0, 1.05)
-  b.tube(x, 2.91, z + 1.2, 0.35, 0.19, slate, 0.35, 16, 0, 0, 1.05)
-  b.tube(x, 2.968, z + 1.3, 0.26, 0.03, cyan, 0.26, 16, 0, 0, 1.05)
 }
 export function balloon() {
   const b = new Batch()

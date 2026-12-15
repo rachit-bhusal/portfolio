@@ -85,6 +85,7 @@ export function atmosphere(
   coat: T.MeshStandardMaterial,
   initial: Climate,
   audio: ReturnType<typeof countryside>,
+  backdrop: T.MeshStandardMaterial,
 ) {
   let target = initial
   const state = { ...initial },
@@ -119,7 +120,7 @@ export function atmosphere(
   grain.minFilter = T.LinearMipMapLinearFilter
   grain.generateMipmaps = true
   grain.needsUpdate = true
-  const materials = [clay, soil, coat]
+  const materials = [clay, soil, coat, backdrop]
   const original = materials.map((m) => m.onBeforeCompile)
   materials.forEach((m, i) => {
     const attr = i === 2 ? 'fabric' : 'habitat'
