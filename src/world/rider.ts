@@ -9,7 +9,7 @@ export function horseman(sk: Skin, root: number, poll: number) {
     vest = '#482a20',
     jean = '#345371',
     belt = '#38201a',
-    skin = '#bd805e',
+    skin = '#ce9170',
     brass = '#e9b35a',
     scarf = '#ae3031'
   const arms: number[][] = []

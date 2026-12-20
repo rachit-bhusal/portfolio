@@ -10,28 +10,38 @@ import {
   tracks,
   trees,
   river,
+  camp,
+  bridges,
+  riverX,
+  ridge,
+  tau,
   onBridge,
   proximity,
   type Point,
 } from './world/places.ts'
 import type { Rider } from './world/ride.ts'
 const coords = ({ x, z }: Point) => x.toFixed(2) + ',' + z.toFixed(2)
-const viewPoint = (p: Point) => [(p.x + 25) * 2 + '%', (p.z + 20) * 2.5 + '%']
+const viewPoint = (p: Point) => [(p.x + 20) * 2.5 + '%', (p.z + 16) * 3.125 + '%']
 const mountains = Array.from(
   { length: 12 },
   (_, i) =>
-    `<g transform="translate(${i * 2.85 - 15} ${-17 + Math.sin(i * 3)})"><path d="M-2 1L0 -1.55L2 1Z" fill="#8e8a6a"/><path d="M-1 -.25L0 -1.55L1 -.25L.2 -.59L-.28 -.19Z" fill="#fff9e4"/></g>`,
+    `<g transform="translate(${i * 2.85 - 15} ${-14.2 + Math.sin(i * 3) * 0.45})"><path d="M-2 1L0 -1.55L2 1Z" fill="#8e8a6a"/><path d="M-1 -.25L0 -1.55L1 -.25L.2 -.59L-.28 -.19Z" fill="#fff9e4"/></g>`,
 ).join('')
-const atlas = (mini = false) => `<svg class="atlas" aria-hidden="true" viewBox="-25 -20 50 40">
+const atlas = (mini = false) => `<svg class="atlas" aria-hidden="true" viewBox="-20 -16 40 32">
 <rect x="-42" y="-32" width="84" height="64" fill="#e8d2a8"/>
-<ellipse rx="22" ry="18.5" stroke="#a89060" stroke-width=".14" fill="#dcdcaa"/>
+<path d="M${Array.from({ length: 128 }, (_, i) => coords(ridge((tau * i) / 128))).join('L')}Z" stroke="#a89060" stroke-width=".14" fill="#dcdcaa"/>
 <path d="M${Array.from({ length: 47 }, (_, i) => coords({ x: river(i - 23), z: i - 23 })).join('L')}" fill="none" stroke="#78a9af" stroke-width="1.99"/>
 ${mountains}
-${tracks.map((path) => `<path d="M${path.map(coords).join('L')}" fill="none" stroke="#ab8050" stroke-width="1.1"/><path d="M${path.map(coords).join('L')}" stroke="#fff2cb" stroke-width=".78" fill="none"/>`).join('')}
-${trees.map(([x, z]) => `<path transform="translate(${x} ${z})" d="M0 -.74L-.39 .27H.39Z" fill="#456249"/>`).join('')}
-<path d="M6.7 0h3.6M6.7 -10.75l3.6 2.04M6.7 10.75l3.6 -2.04" stroke="#704732" stroke-width=".89"/>
-<g fill="#493821" font-size=".88" font-weight="700" letter-spacing=".075" text-anchor="middle"><text y="-9.2">NEPAL</text><text x="-4" y="-5.1">STABLE</text><text x="13" y="-1.55">ATU</text><text y="9.5">RESEARCH</text><text x="14" y="-13">NEW YORK</text><text x="21" y="-15.7">N</text></g>
-<path transform="translate(21 -14)" d="M0 -1.5L.22 -.22L1 0L.22 .22L0 1.5L-.22 .22L-1 0L-.22 -.22Z" fill="#823d2a"/>
+${tracks.map((path) => `<path d="M${path.map(coords).join('L')}" fill="none" stroke="#ab8050" stroke-width=".88" stroke-linecap="round"/><path d="M${path.map(coords).join('L')}" stroke="#fff2cb" stroke-width=".59" stroke-linecap="round" fill="none"/>`).join('')}
+${trees
+  .filter(([x, z]) => mini || !(x < 0 && x > -7 && (Math.abs(z + 5) < 1.1 || Math.abs(z - 9) < 1.1)))
+  .map(([x, z]) => `<path transform="translate(${x} ${z})" d="M0 -.74L-.39 .27H.39Z" fill="#456249"/>`)
+  .join('')}
+<g transform="translate(${camp.x} ${camp.z + 1})"><path d="M-1 .6 L-.2 -.7 L.62 .6Z" fill="#834026"/><path d="M0 -.7 H.87L1.57 .6H.77Z" fill="#c4783c"/><path d="M-.52 .6L-.2 -.05L.18 .6Z" fill="#36251e"/></g>
+<ellipse cx="-6" cy="4.93" rx="1.72" ry="1.1" fill="#78a9af"/>
+${bridges.map((z) => `<path d="M${riverX - 1.81} ${z}h3.62" stroke="#704732" stroke-width=".81"/>`).join('')}
+<g fill="#493821" font-size=".77" font-weight="700" letter-spacing=".056" text-anchor="middle"><text y="-8.97">NEPAL</text><text x="-4" y="-4.77">STABLE</text><text x="13.2" y="-1.62">ATU</text><text y="8.89">RESEARCH</text><text x="10.55" y="-11.11">NEW YORK</text><text x="17.68" y="-12.55">N</text></g>
+<path transform="translate(17.68 -10.8)" d="M0 -1.5L.22 -.22L1 0L.22 .22L0 1.5L-.22 .22L-1 0L-.22 -.22Z" fill="#823d2a"/>
 <polyline class="route-line" stroke="#a7332e" stroke-width=".37" stroke-linejoin="round" fill="none"/>
 ${mini ? places.map((p) => `<circle cx="${p.x}" cy="${p.z}" r=".35" stroke="#fff" stroke-width=".12" fill="#183346"/>`).join('') : ''}
 <g class="trail-marker"><circle class="pulse" r=".82" fill="white"/><path d="M0 .763L.56 -.65L0 -.36L-.56 -.65Z" fill="#982d27"/></g></svg>`
@@ -162,7 +172,7 @@ export function bindMap(box: HTMLElement, d?: Rider) {
     if (el?.dataset.pin) choose(el.dataset.pin, true)
     if (['more', 'less'].includes(el?.dataset.action ?? '')) {
       zoom = Math.max(1, Math.min(2.5, zoom + (el?.dataset.action === 'more' ? 0.5 : -0.5)))
-      map.style.width = Math.max(scroll.clientWidth, 810) * zoom + 'px'
+      map.style.width = zoom === 1 ? '' : scroll.clientWidth * zoom + 'px'
       center()
       map.ontransitionend = () => center()
     }
@@ -224,7 +234,7 @@ export function dashboard(stage: HTMLElement) {
 
     const x = d.pos.x,
       z = d.pos.z
-    svg.setAttribute('viewBox', [x - 12, z - 7, 24, 14].join(' '))
+    svg.setAttribute('viewBox', [x - 10, z - 5.85, 20, 11.7].join(' '))
     arrow.setAttribute(
       'transform',
       'translate(' + x + ' ' + z + ') rotate(' + (-d.angle * 180) / Math.PI + ')',
@@ -254,5 +264,5 @@ export function dashboard(stage: HTMLElement) {
   return update
 }
 function laneName(pos: Point, name: string) {
-  return onBridge(pos.x, pos.z) ? 'East River Bridge' : name
+  return distance(pos, camp) < 3 ? 'Trail camp' : onBridge(pos.x, pos.z) ? 'East River Bridge' : name
 }

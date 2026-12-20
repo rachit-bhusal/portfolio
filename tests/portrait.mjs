@@ -15,7 +15,8 @@ try {
       const start = AudioBufferSourceNode.prototype.start
       window.ropeSamples = 0
       AudioBufferSourceNode.prototype.start = function (...args) {
-        if (args.length === 3) window.ropeSamples++
+        // Ambient gusts and hoof noise use the same start overload with different durations.
+        if ([0.129, 0.34].includes(args[2])) window.ropeSamples++
         return start.apply(this, args)
       }
     })

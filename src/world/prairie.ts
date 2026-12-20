@@ -1,3 +1,5 @@
+import { fir } from './timber'
+import { routePost } from './details'
 import * as T from 'three'
 import { Batch, randomizer } from './kit'
 import { stable } from './stable'
@@ -54,17 +56,7 @@ export function vista(surface: T.Material) {
   }
   function pine(x: number, z: number, h: number) {
     b.tube(x, h * 0.31, z, 0.037, h * 0.61, '#563522')
-    for (let j = 0; j < 3; j++)
-      b.tube(
-        x,
-        h * (0.46 + j * 0.155),
-        z,
-        h * (0.208 - 0.033 * j),
-        h * 0.484,
-        ['#344738', '#4b5931', '#647040'][j],
-        0.005,
-        8,
-      )
+    fir(b, x, z, h, rand)
   }
   for (let j = 0; j < 52; j++) {
     const x = rand() * 26 - 13,
@@ -107,6 +99,7 @@ export function vista(surface: T.Material) {
     front.tri([x, -0.022, z], [x + 0.047, -0.022, z], [x + 0.12 * rand(), h, z + 0.045], col)
     if (i % 13 === 0 && h > 0.167) front.ball(x + 0.062, h, z, 0.016, h * 0.28, 0.017, '#ffdb82')
   }
+  routePost(group, front, 1.79, 0, -1.96, -0.27, 0.81)
   const birds = new Batch()
   for (let j = 0; j < 6; j++) {
     const x = 2.37 + j * 0.51,
@@ -191,7 +184,7 @@ function tumbleweed(group: T.Group) {
   let start = 4.1
   return (t: number) => {
     const age = t - start
-    if (age > 6.1) start = t + 14 + rand() * 16
+    if (age > 6.1) start = t + 12 + Math.random() * 17
     dust.visible = brush.visible = contact.visible = age >= 0 && age <= 6.1
     if (!brush.visible) return
     const x = 8 - age * 2.84 + 0.21 * Math.sin(4 * age),

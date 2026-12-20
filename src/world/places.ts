@@ -2,25 +2,38 @@ export type Point = { x: number; z: number }
 export const distance = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.z - b.z)
 export const tau = Math.PI * 2
 export const spawn = { x: 0, z: 0 }
-export const road = (i: number) => ({
-  x: 15 * Math.sin((i * tau) / 96),
-  z: -12 * Math.cos((i * tau) / 96),
-})
-export const river = (z: number) => 8.5 + 0.16 * Math.sin(z * 0.66)
-export const crossing = (x: number) => 12 * Math.sqrt(Math.max(0, 1 - (x / 15) ** 2))
+export const riverX = 6.2
+export const river = (z: number) => riverX + 0.16 * Math.sin(z * 0.66)
+export const bridges = [-6.6, 0, 5.4]
 export const onBridge = (x: number, z: number) =>
-  Math.abs(x - 8.5) < 1.87 && (Math.abs(z) < 1.15 || Math.abs(Math.abs(z) - crossing(x)) < 1.24)
-export const incline = (_x: number, z: number) => {
-  const t = Math.min(1, Math.max(0, (-z - 4) / 6))
+  Math.abs(x - riverX) < 1.87 && bridges.some((v) => Math.abs(z - v) < 1.15)
+// The atlas, riding bounds and fringe trees share the same uneven ridgeline.
+function radius(a: number) {
+  return (
+    (1 + 0.048 * Math.sin(5 * a) + 0.036 * Math.cos(7 * a) + 0.065 * Math.sin(a * 3)) /
+    Math.pow(Math.pow(Math.sin(a), 4) + Math.pow(Math.cos(a), 4), 0.25)
+  )
+}
+export function ridge(a: number) {
+  const r = radius(a)
+  return { x: 16.5 * r * Math.sin(a), z: 13.65 * r * Math.cos(a) }
+}
+export function inland(x: number, z: number) {
+  return Math.hypot(x / 16.5, z / 13.65) < radius(Math.atan2(x / 16.5, z / 13.65)) - 0.027
+}
+export const incline = (x: number, z: number) => {
+  // Reach the plateau at the southern rail of the upper bridge.
+  const bank = Math.max(0, Math.min(1, (5 - Math.abs(x - riverX)) / 2))
+  const t = Math.min(1, Math.max(0, (-z - 3.6) / (2.65 - 0.81 * bank)))
   return 0.86 * t * t * (3 - 2 * t)
 }
 export const ground = (x: number, z: number) =>
-  0.055 + incline(x, z) + (onBridge(x, z) ? 0.11 * Math.max(0, 1 - ((x - 8.5) / 1.87) ** 2) : 0)
+  0.064 + incline(x, z) + (onBridge(x, z) ? 0.11 * Math.max(0, 1 - ((x - riverX) / 1.87) ** 2) : 0)
 function place(
   id: string,
   name: string,
   district: string,
-  t: number,
+  stop: Point,
   x: number,
   z: number,
   h: number,
@@ -29,19 +42,19 @@ function place(
   d: number,
   rotation = 0,
 ) {
-  return { id, name, district, t, x, z, h: h + incline(x, z), icon, w, d, rotation }
+  return { id, name, district, stop, x, z, h: h + incline(x, z), icon, w, d, rotation }
 }
 const east = -Math.PI / 2,
   south = Math.PI
 export const places = [
-  place('home', 'Home Stable', 'Welcome', -1, -3.8, -3.12, 2.7, 'home', 1.87, 1.22),
-  place('about', 'Nepal', 'Kathmandu', 0, 0, -15, 4.36, 'mountain', 1.42, 1.62),
+  place('home', 'Home Stable', 'Welcome', spawn, -3.8, -3.12, 2.7, 'home', 1.87, 1.22),
+  place('about', 'Nepal', 'Kathmandu', { x: 0, z: -7.8 }, 0, -10.8, 4.36, 'mountain', 1.42, 1.62),
   place(
     'education',
     'Arkansas Tech University',
     'University Green',
-    24,
-    18,
+    { x: 10.1, z: 0 },
+    13.1,
     0,
     2.95,
     'graduation',
@@ -49,14 +62,25 @@ export const places = [
     0.86,
     east,
   ),
-  place('experience', 'New York', 'Professional Experience', 13, 13.2, -10.7, 3.3, 'city', 1.8, 1.12),
+  place(
+    'experience',
+    'New York',
+    'Professional Experience',
+    { x: 8.5, z: bridges[0] },
+    10.43,
+    -9.38,
+    3.3,
+    'city',
+    1.8,
+    1.12,
+  ),
   place(
     'research',
     'Research Center',
     'Research & Innovation',
-    48,
+    { x: 0, z: 7.3 },
     0,
-    15,
+    10.3,
     2.68,
     'flask',
     2.13,
@@ -72,7 +96,7 @@ export const prompts: Record<string, string> = {
   research: 'Explore My Research',
 }
 export type Place = (typeof places)[number]
-export const stopAt = (p: Place) => (p.t === -1 ? spawn : road(p.t))
+export const stopAt = (p: Place) => p.stop
 export const proximity = (p: Place, a: Point) =>
   Math.min(distance(a, stopAt(p)), Math.max(0, distance(a, p) - Math.min(p.d, p.w)))
 export function closest(a: Point) {
@@ -80,19 +104,27 @@ export function closest(a: Point) {
 }
 export const groves = [
   [-6, -5],
-  [-10, 3.8],
-  [5.4, 5.2],
-  [11.6, -3.2],
-  [-5, 7.35],
-  [5.3, -7],
-  [11.6, 3.3],
-  [-13.5, -10],
-  [-18, 8.3],
-  [17, 8],
-  [3, 16.5],
-  [-8, -15.5],
-  [16, -8.1],
-  [-19, -4],
+  [-14.1, 5.9],
+  [3.3, 3.5],
+  [8.45, -3.2],
+  [-5, 8.8],
+  [3.5, -9.9],
+  [12.5, 3.1],
+  [-10.5, -10],
+  [-13.3, -4],
+  [11, 8],
+  [3.9, 11],
+  [-6.7, -11.2],
+  [14, -6.2],
+  [-8.1, 1.9],
+  [-12.86, 10.94],
+  [1.98, -3.87],
+]
+export const shields = [
+  [1.54, -1.58, -0.38],
+  [-8.15, -1.85, 1.15],
+  [8.72, 1.43, -2.1],
+  [3.62, 6.96, -1.5],
 ]
 export const trees = groves.flatMap(([x, z], i) =>
   [
@@ -101,21 +133,17 @@ export const trees = groves.flatMap(([x, z], i) =>
     [x - 0.62, z + 0.32, 0.1],
   ].slice(0, i % 3 ? 3 : 2),
 )
-export const fences: number[][] = []
-for (const side of [-1, 1]) {
-  for (const offset of [-1, 1]) {
-    for (const a of [2.6, 10.6])
-      if (a !== 2.6 || side > 0 || offset > 0)
-        fences.push([side * a, offset * 1.56, side * (a + 2.45), offset * 1.63])
-    fences.push([side * 1.68, offset * 5.1, side * 1.82, offset * 8.3])
-  }
-}
-fences.push(
-  [-6.6, -13.05, -8.45, -12.45],
-
-  [-10, 6.5, -8.5, 7.7],
-  [10.8, -6, 11.9, -4.85],
-)
+export const fences = [
+  [2.58, 1.4, 4.25, 1.43],
+  [-3.72, 1.48, -5.9, 1.29],
+  [1.7, -3.5, 1.53, -5.38],
+  [-1.69, -4.9, -1.68, -6.45],
+  [-1.55, 3.18, -1.7, 5.83],
+  [1.56, 2.87, 1.47, 5.61],
+  [-6.6, -8.85, -8.45, -8.25],
+  [-9.87, 6.48, -8.49, 7.58],
+  [11.6, -5.7, 12.42, -4.36],
+]
 // Each road is sampled into a connected, bidirectional network shared by navigation and the map.
 const nodes: Point[] = [],
   adj: number[][] = []
@@ -128,22 +156,61 @@ function link(a: number, b: number) {
   adj[b].push(a)
 }
 export const tracks: Point[][] = []
-for (let j = 0; j < 192; j++) node(road(j / 2))
-for (let j = 0; j < 192; j++) link(j, (j + 1) % 192)
-tracks.push([...nodes, nodes[0]])
-const hub = node(spawn)
-for (const i of [0, 24, 48, 72]) {
-  let prev = hub
-  const path = [spawn],
-    end = road(i)
-  for (let n = 1; n <= 32; n++) {
-    const k = n === 32 ? 2 * i : node({ x: (end.x * n) / 32, z: (end.z * n) / 32 })
-    link(prev, k)
-    path.push(nodes[k])
-    prev = k
+// Round the bends without moving shared intersections or the ends of a bridge.
+function trail(start: Point, end: Point, ...via: number[][]) {
+  let line = [start, ...via.map(([x, z]) => ({ x, z })), end]
+  const blend = (a: Point, b: Point, t: number) => ({
+    x: a.x + (b.x - a.x) * t,
+    z: a.z + (b.z - a.z) * t,
+  })
+  for (let pass = 0; pass < 3; pass++) {
+    const curve = [start]
+    for (let i = 1; i < line.length; i++) {
+      const a = line[i - 1],
+        b = line[i]
+      curve.push(blend(a, b, 0.25), blend(a, b, 0.75))
+    }
+    curve.push(end)
+    line = curve
+  }
+  const path = [start]
+  const junction = (p: Point) => (nodes.includes(p) ? nodes.indexOf(p) : node(p))
+  let prev = junction(start)
+  for (let i = 1; i < line.length; i++) {
+    const a = line[i - 1],
+      b = line[i],
+      count = Math.ceil(distance(a, b) / 0.32)
+    for (let j = 1; j <= count; j++) {
+      const p = j === count ? b : blend(a, b, j / count)
+      const next = p === end ? junction(end) : node(p)
+      link(prev, next)
+      path.push(p)
+      prev = next
+    }
   }
   tracks.push(path)
 }
+const [, nepal, atu, ny, lab] = places.map((p) => p.stop)
+export const fork = { x: 3.37, z: 0 },
+  ranch = { x: -9.65, z: 0.16 },
+  ford = { x: 8.65, z: bridges[2] }
+trail(spawn, nepal, [-0.16, -3], [0.19, -5.43])
+trail(spawn, lab, [0.23, 2.53], [-0.26, 5.63])
+trail(spawn, fork)
+trail(fork, atu)
+export const bend = { x: 4.14, z: bridges[0] }
+trail(nepal, bend, [2.1, -7.95], [3.48, bridges[0]])
+trail(bend, ny)
+trail(ny, atu, [10.14, -5.3], [10.78, -3], [9.94, -1.6])
+trail(lab, ford, [2.23, 7.41], [3.84, bridges[2]], [5.22, bridges[2]])
+trail(ford, atu, [10.42, 5.22], [10.84, 3.91])
+trail(spawn, ranch, [-3.82, -0.08], [-6.7, 0.13])
+trail(ranch, nepal, [-10.6, -2.86], [-9, -6.91], [-4, -7.23])
+export const camp = { x: -10.3, z: 9.2 }
+trail(ranch, camp, [-10, 2.8], [-11.93, 4.84], [-11.2, 7.44])
+trail(fork, bend, [3.95, -1.61], [4.07, -4.9])
+export const nearTrail = (x: number, z: number, r: number) =>
+  tracks.some((path) => path.some((p) => (x - p.x) ** 2 + (z - p.z) ** 2 < r * r))
 const nearest = (p: Point) =>
   nodes.reduce((a, b, i) => (distance(p, nodes[a]) <= distance(p, b) ? a : i), 0)
 export function route(pos: Point, end: Point) {

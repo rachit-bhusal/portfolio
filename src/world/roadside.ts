@@ -2,7 +2,7 @@ import type { Climate } from '../climate'
 import { type Point } from './places'
 import * as T from 'three'
 import type { Rider } from './ride'
-import { ground } from './places'
+import { ground, tracks, river } from './places'
 import { randomizer } from './kit'
 export function direction(scene: T.Object3D) {
   const arrows = new T.InstancedMesh(
@@ -50,9 +50,13 @@ export function breeze(scene: T.Object3D) {
   )
   scene.add(grass, leaves, wings)
   const points = Array.from({ length: 176 }, () => {
-    const a = rand() * Math.PI * 2,
-      r = rand() * 0.074 + 0.865
-    return [15 * Math.sin(a) * r, 12 * Math.cos(a) * r]
+    const path = tracks[Math.floor(rand() * tracks.length)],
+      j = Math.floor(rand() * (path.length - 1))
+    const a = path[j],
+      b = path[j + 1],
+      yaw = Math.atan2(b.x - a.x, b.z - a.z),
+      r = (rand() < 0.5 ? -1 : 1) * (1.09 + rand() * 0.33)
+    return [a.x + Math.cos(yaw) * r, a.z - Math.sin(yaw) * r]
   })
   return (t: number, s: Climate, r: Point) => {
     leaves.visible = s.fall + s.spring > 0.3
@@ -69,7 +73,7 @@ export function breeze(scene: T.Object3D) {
         (0.24 + s.storm * 0.46) * Math.sin(t * 3 + x * 4 + z) +
           0.72 * Math.max(0, 1 - Math.hypot(x - r.x, z - r.z) * 2),
       )
-      pivot.scale.setScalar(Math.abs(z) < 1.04 || Math.abs(x - 8.5) < 1.33 ? 0 : 1)
+      pivot.scale.setScalar(Math.abs(z) < 1.04 || Math.abs(x - river(z)) < 1.33 ? 0 : 1)
       pivot.updateMatrix()
       grass.setMatrixAt(i, pivot.matrix)
       if (i < 34) {

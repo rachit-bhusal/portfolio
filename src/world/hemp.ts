@@ -17,7 +17,7 @@ export function hemp(canvas: HTMLCanvasElement) {
     w = 0,
     h = 0,
     last = 0
-  const width = () => Math.min(4.6, Math.max(3.1, innerWidth * 0.00274))
+  const width = () => Math.min(5.6, Math.max(3.85, innerWidth * 0.00332))
   function reset() {
     live = latched = false
     impact = 1
@@ -34,7 +34,7 @@ export function hemp(canvas: HTMLCanvasElement) {
     wind: number,
   ) {
     const length = Math.hypot(ax - bx, ay - by)
-    const slack = (1 - 0.94 * tight) * Math.min(60, length * 0.184)
+    const slack = (1 - 0.87 * tight) * Math.min(82, length * 0.242)
     const rest = Math.hypot(length, slack * 2.16) / count
     const steps = Math.max(1, Math.ceil(dt * 100))
     const delta = dt / steps
@@ -92,7 +92,7 @@ export function hemp(canvas: HTMLCanvasElement) {
         // Bending resistance keeps slack segments from folding into sharp kinks.
         p.x += 0.32 * (links[i - 1].x + links[i + 1].x - 2 * p.x)
         p.y += 0.32 * (links[i - 1].y + links[i + 1].y - 2 * p.y)
-        const k = 0.135 + 0.38 * tight
+        const k = 0.078 + 0.31 * tight
         p.x += (ax + (end.x - ax) * u + Math.sin(Math.PI * u) * wind * (1 - tight) * 6 - p.x) * k
         p.y += (ay + (end.y - ay) * u + slack * 4 * u * (1 - u) - p.y) * k
       }
@@ -120,6 +120,12 @@ export function hemp(canvas: HTMLCanvasElement) {
       )
     }
     g.lineJoin = g.lineCap = 'round'
+    g.save()
+    g.translate(1.7, 2.8)
+    g.lineWidth = thickness + 2
+    g.strokeStyle = 'rgba(37,13,3,.33)'
+    g.stroke()
+    g.restore()
     g.lineWidth = thickness + 1.3
     g.strokeStyle = 'rgba(49,26,10,.8)'
     g.stroke()
@@ -189,8 +195,8 @@ export function hemp(canvas: HTMLCanvasElement) {
     g.globalAlpha = Math.min(1, power * 2)
     if (tension > 0.19 && !latched) {
       impact = 0
-      dustX = cx
-      dustY = cy
+      dustX = cx + Math.sign(ax - cx) * rx * 0.42
+      dustY = cy + ry * 0.7
     }
     latched = tension > 0.19
     impact += dt * 1.19
@@ -217,14 +223,18 @@ export function hemp(canvas: HTMLCanvasElement) {
     for (let i = 0; i < loop.length; i++) {
       const a = (i * tau) / loop.length
       const wave = (1 - tension) * (0.065 * Math.sin(3 * a - phase) + 0.045 * Math.sin(a + phase * 2))
-      const broaden = 1 + tension * 0.48 * Math.sin(a) ** 2
+      const broaden = 1 + tension * 0.44 * Math.sin(a) ** 2
       const x = rx * Math.cos(a) * (1 + wave) * broaden,
         y =
           ry *
           (Math.sin(a) * (1 + wave + tension * 0.29 * Math.cos(a) ** 2) +
             0.093 * Math.cos(2 * a - phase * 0.4) * (1 - tension))
       loop[i].x = cx + x * slant - y * sin
-      loop[i].y = cy + y * slant + x * sin
+      // Pinch at the sides and draw the bottom of the loop towards the hand.
+      const low = Math.max(0, Math.sin(a))
+      const gather = tension * low ** 5
+      loop[i].x += gather * Math.tanh((ax - cx) / 170) * rx * 0.105
+      loop[i].y = cy + y * slant + x * sin + gather * 2.4 - tension * 1.5
     }
     const index = Math.round(
       14 +
@@ -254,6 +264,16 @@ export function hemp(canvas: HTMLCanvasElement) {
     strand(loop, 0, 28, widthPx, true)
     g.save()
     g.translate(knot.x, knot.y)
+    g.scale(widthPx / 3.9, widthPx / 3.9)
+    const tag = new Path2D()
+    tag.moveTo(0, 0)
+    tag.bezierCurveTo(-2, 7, -10, 6, -13, 11 + 2 * Math.sin(phase))
+    g.strokeStyle = '#522e15'
+    g.lineWidth = 4.4
+    g.stroke(tag)
+    g.strokeStyle = '#e6b578'
+    g.lineWidth = 2.5
+    g.stroke(tag)
     g.rotate(tilt + 0.28 + 0.4 * Math.sin(phase) * (1 - tension))
     // Spliced eye and short bound tail
     g.beginPath()

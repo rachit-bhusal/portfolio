@@ -1,12 +1,13 @@
 import * as T from 'three'
 import { skin } from './skin.ts'
-import { ground, type Point } from './places.ts'
+import { ground, places, type Point } from './places.ts'
 import { Batch } from './kit.ts'
 
 // Local skeletons keep the troop independent of the character mixer and physics.
 export function troop(scene: T.Group) {
   const animals = new T.Group()
   scene.add(animals)
+  animals.position.z = places[1].z + 15
   const monkeys = Array.from({ length: 6 }, (_, i) => {
     const { bone, bones, oval, tube, finish } = skin(),
       fur = ['#866249', '#8b7763', '#6f5242'][i % 3],
@@ -199,7 +200,8 @@ export function troop(scene: T.Group) {
   animals.add(birds)
   let last = -1,
     flight = 0
-  return (t: number, p: Point, neigh: number, speed: number, low: boolean) => {
+  return (t: number, rider: Point, neigh: number, speed: number, low: boolean) => {
+    const p = { x: rider.x, z: rider.z - animals.position.z }
     const d = Math.hypot(p.x, p.z + 13)
     animals.visible = d < (low ? 7 : 10) + neigh + speed * 0.1
     if (!animals.visible || t - last < (d > 5 ? 0.074 : low ? 0.025 : 0.008)) return

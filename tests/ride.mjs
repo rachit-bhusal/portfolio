@@ -1,10 +1,19 @@
 import { strict as assert } from 'node:assert'
 import { Scene, Vector3 } from 'three'
 import { riding } from '../src/world/ride.ts'
-import { distance, places, stopAt } from '../src/world/places.ts'
+import { distance, places, stopAt, tracks, camp, route, spawn } from '../src/world/places.ts'
 import { physics } from '../src/world/physics.ts'
 import { rig } from '../src/world/camera.ts'
 const d = riding([])
+for (const path of tracks)
+  for (const { x, z } of path) assert(d.clear(x, z, 0.48), 'Clear bridleway at ' + x + ', ' + z)
+for (const end of [...places.map(stopAt), camp]) {
+  const path = route(spawn, end)
+  assert.equal(distance(path[0], spawn), 0)
+  for (let j = 1; j < path.length; j++)
+    assert(distance(path[j - 1], path[j]) < 0.33, 'No gaps between forks')
+}
+console.log('All trails and the western camp connected and clear.')
 for (const to of places) {
   d.reset()
   d.go(to.id)
@@ -74,7 +83,7 @@ for (const p of sim.props) assert(p.start.almostEquals(p.body.position))
 advance(300)
 const top = kind('crate')[2]
 assert(top.body.position.y > 0.64)
-Object.assign(d.pos, { x: 6.26, z: 4.6 })
+Object.assign(d.pos, { x: top.start.x, z: 4.6 })
 d.keys.add('w')
 assert(advance(176) > 0)
 assert(top.start.distanceTo(top.body.position) > 0.52)

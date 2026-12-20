@@ -26,7 +26,7 @@ if(kind==3.)base*=vec3(.87,1.16,.91);
 if(kind>=7.&&kind<=10.){
  vec3 autumn=kind==7.?vec3(.62,.115,.018):kind==8.?vec3(.89,.44,.032):kind==9.?vec3(.45,.029,.018):vec3(.34,.113,.029);
  base=mix(base*vec3(.68,.96,.72),vec3(.31,.56,.089),green);
- base=mix(base,autumn,fall);
+ base=mix(base,autumn,fall)*(.93+.115*sin(site.x*16.+site.y*12.)+.07*sin(site.z*21.));
 }
 if(kind==5.){
  float ice=smoothstep(.35,1.,snow)*smoothstep(.1,.8,.5+.3*sin(site.z*4.)+.22*cos(site.x*7.));
@@ -42,7 +42,13 @@ if(kind==6.){
 }
 if(kind!=5.&&kind!=6.){
  float coat=smoothstep(.18,.88,up)*snow;if(kind==3.)coat=smoothstep(.21,.48,up)*snow*.76;
- if(kind==4.)coat*=.76+.11*sin(site.x*12.+site.z*5.);
+ if(kind==4.){
+ // Dark churned grooves hold moisture after the raised shoulders have dried.
+ float mud=(1.-smoothstep(.07,.22,base.r))*(.72+.27*sin(site.x*6.+site.z*3.));
+ roughnessFactor=mix(roughnessFactor,.26,mud);
+ base*=1.-.28*mud;
+ coat*=.54+.32*smoothstep(.05,.22,base.r)-.12*mud;
+ }
  base=mix(base*(1.-wet*.38),vec3(.845,.918,.995),coat);
  roughnessFactor=mix(roughnessFactor,.17,wet*.86);
 }
@@ -154,7 +160,7 @@ export function atmosphere(
      }
      if(kind>=7.&&kind<=10.){
       transformed.x+=sin(lights.x+position.y*1.27)*weatherMix.z*.018;
-      transformed-=normal*seasonMix.w*.27;
+      transformed-=normal*seasonMix.w*.015;
     }
     `
     }

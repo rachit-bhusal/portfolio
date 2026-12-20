@@ -1,5 +1,8 @@
 import {
   ground,
+  inland,
+  shields,
+  camp,
   trees as groves,
   fences,
   onBridge,
@@ -19,17 +22,21 @@ export const fixedBlocks = places.map((p) => [
   p.z,
   ...(p.rotation % Math.PI ? [p.d, p.w] : [p.w, p.d]),
 ])
+const [, temple, school, city] = places
 // Courtyard walls, outbuildings and freestanding flag bases.
 fixedBlocks.push(
+  [camp.x + 1.3, camp.z + 1.1, 0.86, 0.62],
+  [camp.x - 1, camp.z + 1.3, 0.32],
   [-5.79, -1.435, 0.053],
   [-1.56, -1.61, 0.065],
-  [1.15, -13.15, 0.243, 0.059],
-  [-1.75, -13.06, 0.064],
-  [16.2, -2.24, 0.064],
-  [11.17, -9.23, 0.064],
+  [1.15, temple.z + 1.85, 0.243, 0.059],
+  [-1.75, temple.z + 1.94, 0.064],
+  [school.x - 1.8, -2.24, 0.064],
+  [city.x - 2.03, city.z + 1.47, 0.064],
 )
 for (const side of [-1, 1])
-  fixedBlocks.push([side * 2.64, -15.37, 0.8, 0.79], [side * 2.78, -13.99, 0.94, 0.1])
+  fixedBlocks.push([side * 2.64, temple.z - 0.37, 0.8, 0.79], [side * 2.78, temple.z + 1.01, 0.94, 0.1])
+for (const [x, z] of shields) fixedBlocks.push([x, z, 0.062])
 for (const [x, z, a, b] of fences) {
   const n = Math.ceil(Math.hypot(a - x, b - z) / 0.13)
   for (let i = 0; i <= n; i++) fixedBlocks.push([x + ((a - x) * i) / n, z + ((b - z) * i) / n, 0.047])
@@ -70,8 +77,7 @@ export function riding(trees: number[][]) {
     jammed = 0
   const safe = { ...pos }
   function clear(x: number, z: number, r = 0.158) {
-    if ((x / 21.8) ** 2 + (z / 18.3) ** 2 > 1 || (Math.abs(x - river(z)) < 0.96 + r && !onBridge(x, z)))
-      return false
+    if (!inland(x, z) || (Math.abs(x - river(z)) < 0.96 + r && !onBridge(x, z))) return false
     const list = cells.get(key(x, z))
     if (list)
       for (const [a, b, w, h] of list) {

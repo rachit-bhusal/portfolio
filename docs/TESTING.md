@@ -1,4 +1,10 @@
-# December 14, 2026 · Five stops on horseback
+# Five stops on horseback
+
+## Trails and map
+
+The stable crossroads are about 21 m from the Research Center, 22 m from Nepal, 28 m from Arkansas Tech and 41 m from New York by road. The minimap, travel preview and horse use the same trail graph. Follow the west fork past the pond to find a [small camp](camp.png). On clear days, a gallop or a neigh can startle quail.
+
+[Desktop map](map.png) · [Mobile map](mobile-map.png) · [Riding across the river](route.png)
 
 ## The five destinations
 
@@ -10,7 +16,7 @@
 
 [Rolling tumbleweed](tumbleweed.png) · [Research overview](areas.png) · [Interactive measurements](measure.png) · [Inspection and waveform](signals.png)
 
-The flags have a maximum lateral wave amplitude of 0.16 scene units on either side of the pole. The roofs and the flags share local coordinates. The temple roof reaches 1.693 and the flag starts at 1.78 at maximum deflection. The ATU flag stays at least 1.64 forward of the building origin. The New York and stable flags stay at least 1.31 and 1.525 forward. A second shader applies the same motion to the shadow.
+The flag shader pins the pole edge, varies the gust and flutter with time, and derives surface normals from the displaced cloth. Its depth pass uses the same displacement for shadows.
 
 ## Portrait and navigation
 
@@ -46,20 +52,20 @@ The three-dimensional portrait is a stylized interpretation of the supplied phot
 
 ## Performance sample
 
-Windows Chrome on Intel UHD Graphics 630, ANGLE D3D11. Run `node tests/profile.mjs` with the production preview on port 4173. The script selects High at 1440 × 900 and measures 3.2 seconds of rendered frames per scene. The baseline was recorded on the previous release with the same campus route. Chrome used adaptive resolution for both runs.
+Windows Chrome on Intel UHD Graphics 630, ANGLE D3D11. Run `node tests/profile.mjs` with the production preview on port 4173. The script selects High at 1440 × 900 and measures 3.2 seconds of rendered frames per scene. Chrome used adaptive resolution. This run used one Chrome test window at a time.
 
-| Scene | FPS before → after | Average frame ms before → after | 95th percentile ms before → after | Draw calls before → after |
-| --- | --- | --- | --- | --- |
-| Opening scene | 50.4 → 59.8 | 19.8 → 16.7 | 26.4 → 20.6 | 13.5 → 16.7 |
-| Stationary on horseback | 59.8 → 57.6 | 16.7 → 17.3 | 22.2 → 21.0 | 38.8 → 39.5 |
-| Guided campus ride | 63.8 → 59.6 | 15.7 → 16.8 | 19.2 → 20.3 | 39.7 → 33.6 |
+| Scene | FPS | Average frame time (ms) | 95th percentile (ms) | Average draw calls | Render buffer |
+| --- | ---: | ---: | ---: | ---: | --- |
+| Opening scene | 61.3 | 16.3 | 21.8 | 19.2 | 1389 × 868 |
+| Stationary on horseback | 48.7 | 20.5 | 24.5 | 44.9 | 1108 × 693 |
+| Guided campus ride | 58.5 | 17.1 | 22.6 | 35.3 | 1108 × 693 |
 
-These samples were taken after the shader pass, before the final foliage and dust adjustments. The new adaptive buffers measured 1339 × 837, 1137 × 710 and 1187 × 742. The moving sample averaged 137,000 triangles, 331 active WebGL buffers and 43.9 MiB of JavaScript heap. Short runs vary with GPU load. Chrome touch emulation checks layout and gestures. Physical phone performance and Safari remain unmeasured.
+Short runs vary with GPU load. Simultaneous browser tests on the same GPU produced much lower rates. Phone layouts and gestures were checked in Chrome touch emulation. Physical phone performance and Safari remain unmeasured.
 
 ## Reproducible tests
 
 1. Run `npm run lint`, `npm run build`, and `npm run preview`.
-2. Run `npm test`. The riding simulation runs all 25 origin and destination pairs, plus 90 departures after steering off the road. It also checks jumping, gait transitions, pivots, reverse, terrain contacts, camera lock, physical props and reset behavior. Two seconds on flat ground covered 11.28 m at canter and 17.98 m with Shift. End speeds measured 6.97 and 11.11 m/s.
+2. Run `npm test`. The riding simulation verifies clearance along each trail and the route to camp. It runs all 25 origin and destination pairs, plus 90 departures after steering off the road. It also checks jumping, gait transitions, pivots, reverse, terrain contacts, camera lock, physical props and reset behavior. Two seconds on flat ground covered 11.28 m at canter and 17.98 m with Shift. End speeds measured 6.97 and 11.11 m/s.
 3. The browser suite visits the five map stops and checks the route overlay, automatic travel, keyboard input, accessible content, the four research areas, contact validation and mail draft, PDF canvas, zoom, simulated print handoff, download, reduced motion and WebGL fallback. The contact tests mock the mail provider.
 4. Run `node tests/controls.mjs` to check H playback and cooldown, speed changes on Shift release, travel prompts, route persistence, cancellation and simultaneous touch inputs. Chrome emulates 390 × 844 and 844 × 390 touch screens on the desktop GPU. Physical phones and Safari require separate testing.
 

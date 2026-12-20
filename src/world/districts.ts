@@ -1,3 +1,4 @@
+import { covey } from './encounters'
 import { manhattan } from './manhattan'
 import { orchards, countrysideLife } from './pasture'
 import type { Climate } from '../climate'
@@ -14,6 +15,7 @@ import { island } from './island'
 
 export function district(group: T.Group, soil: T.Material) {
   const landscape = island(group, soil),
+    flush = covey(group),
     foliage = orchards(group),
     wildlife = countrysideLife(group)
   let city: ReturnType<typeof manhattan>
@@ -90,23 +92,25 @@ export function district(group: T.Group, soil: T.Material) {
     neigh: number,
     speed: number,
     low: boolean,
+    heading: number,
   ) => {
     for (const { p, local, anim, near, mid, shell } of regions) {
       const d = distance(p, pos)
       local.visible = wide || d < 27
       if (!local.visible) continue
-      const radius = low ? 7 : 10
+      const radius = low ? 5.5 : 7.3
       near.visible = d < radius + (near.visible ? 1 : 0)
-      mid.visible = d < (low ? 16 : 21) + (mid.visible ? 1 : 0)
+      mid.visible = d < (low ? 12 : 16) + (mid.visible ? 1 : 0)
       if (p.id === 'education') shell.visible = !mid.visible
       if (d < 15 && t !== last) for (const run of anim) run(t, 0.67 + env.storm * 0.33)
     }
     if (t !== last || t === 0) {
       plane.position.set(34 - ((t * 2.23) % 68), 6.47, -11)
+      flush(t, pos, heading, env, neigh, speed, low)
       landscape(t)
       foliage(env)
       wildlife(t, pos, env, low)
-      if (Math.hypot(pos.x - 13.2, pos.z + 10.7) < 19) city(t, env, low)
+      if (distance(pos, places[3]) < 19) city(t, env, low)
       monkeys(t, pos, neigh, speed, low)
       plane.visible = env.storm < 0.6
     }

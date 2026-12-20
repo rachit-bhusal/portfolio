@@ -319,7 +319,7 @@ export function createWorld(stage: HTMLElement, visit: (id: string) => void, fal
     shadow.scale.setScalar(mode ? 0.355 : 1)
     shadow.rotation.set(-Math.PI / 2, mode ? heading : -0.916, 0, 'YXZ')
     if (mode) {
-      landscape?.(t, pos, controls.name === 'Top down', env, neigh, ride.speed, low)
+      landscape?.(t, pos, controls.name === 'Top down', env, neigh, ride.speed, low, heading)
       effects.update(dt)
       guide(ride, t)
       if (frame % 3 === 1 || reduce.matches) wind(t, env, pos)
@@ -375,7 +375,7 @@ export function createWorld(stage: HTMLElement, visit: (id: string) => void, fal
     while (landmark && landmark.parent !== world) landmark = landmark.parent
     if (
       landmark?.name === 'about' &&
-      Math.hypot(hit.point.x - 1.15, hit.point.z + 13.15) < 0.22 &&
+      Math.hypot(hit.point.x - 1.15, hit.point.z - places[1].z - 1.85) < 0.22 &&
       Math.abs(hit.point.y - 1.76) < 0.21
     ) {
       audio.bell()

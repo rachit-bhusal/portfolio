@@ -1,6 +1,7 @@
+import { cottonwood } from './timber'
 import * as T from 'three'
 import { Batch, pi, randomizer, white, timber, slate } from './kit'
-import { ground, trees, type Point } from './places'
+import { ground, camp, river, nearTrail, trees, type Point } from './places'
 import { house } from './models'
 import type { Climate } from '../climate'
 
@@ -16,8 +17,8 @@ export function orchards(scene: T.Group, hero = false) {
         [-2.59, -1.8],
         [4.58, -2.4],
         [5.73, -3.14],
-        [-0.64, -4.1],
-        [-1.65, -5.1],
+        [-1.76, -4.13],
+        [-2.36, -5.1],
         [5.4, -4.6],
         [-5.18, -0.48],
       ]
@@ -25,29 +26,14 @@ export function orchards(scene: T.Group, hero = false) {
   for (let i = 0; i < points.length; i++) {
     const [x, z] = points[i],
       base = hero ? 0 : ground(x, z),
-      height = hero ? 1.58 + rand() * 0.86 : 0.85 + rand() * 0.52
+      height = hero ? 1.38 + rand() * 0.71 : 0.85 + rand() * 0.52
     const shade = ['#547639', '#9d8935', '#74924b', '#447245'][i % 4]
-    wood.tube(x, base + height * 0.52, z, 0.081, height * 1.06, timber, 0.039, 8)
-    for (let j = 0; j < 6; j++) {
-      const dx = x + Math.sin(j * 2.4) * height * 0.245,
-        dz = z + Math.cos(j * 2.4) * height * 0.245,
-        dy = base + height * (0.7 + j * 0.079)
-      wood.beam([x, base + height * 0.51, z], [dx, dy, dz], 0.038, '#553220')
-      wood.beam([dx, dy, dz], [dx + 0.097, dy + 0.19, dz - 0.059], 0.021, '#553220')
-      const size = height * (0.21 + rand() * 0.088)
-      leaf.ball(dx, dy + 0.067, dz, size, size * 1.16, size, shade)
-      blossom.ball(dx, dy + 0.13, dz + size * 0.83, 0.101, 0.082, 0.096, j % 2 ? '#fce2ca' : '#e89a94')
-    }
+    cottonwood(wood, leaf, blossom, x, z, base, height, shade, rand)
   }
   for (let i = 0; i < 560; i++) {
     const x = hero ? rand() * 9 - 4 : rand() * 30 - 15,
       z = hero ? rand() * 4 - 2 : rand() * 23 - 11.5
-    if (
-      !hero &&
-      (Math.abs(x - 8.5) < 1.44 ||
-        (Math.min(Math.abs(x), Math.abs(z)) > 1.45 && Math.abs(Math.hypot(x / 15, z / 12) - 1) > 0.09))
-    )
-      continue
+    if (!hero && (Math.abs(x - river(z)) < 1.44 || !nearTrail(x, z, 1.18))) continue
     const h = hero ? 0.006 : ground(x, z) + 0.006
     fallen.tri(
       [x - 0.045, h, z],
@@ -76,6 +62,74 @@ export function countrysideLife(scene: T.Group) {
   const land = new Batch(),
     breezes = new Batch(),
     pond = new Batch()
+  // An A-frame canvas shelter and a sheltered fire mark the western spur.
+  const tx = camp.x + 1.3,
+    tz = camp.z + 1.1
+  for (const side of [-1, 1]) {
+    const foot = tx + side * 0.86
+    land.quad(
+      [foot, 0.04, tz - 0.6],
+      [foot, 0.04, tz + 0.6],
+      [tx, 1.21, tz + 0.6],
+      [tx, 1.21, tz - 0.6],
+      '#d2ab76',
+    )
+    land.tri(
+      [foot, 0.04, tz - 0.59],
+      [tx + side * 0.32, 0.04, tz - 0.59],
+      [tx, 1.21, tz - 0.59],
+      '#f2c891',
+    )
+    land.beam([foot, 0.04, tz - 0.62], [tx - side * 0.09, 1.33, tz - 0.62], 0.048, '#633821')
+  }
+  land.tri([tx - 0.86, 0.04, tz + 0.6], [tx, 1.21, tz + 0.6], [tx + 0.86, 0.04, tz + 0.6], '#6c4433')
+  land.box(tx, 0.061, tz, 1.52, 0.028, 1.15, '#743e2c')
+  const fx = camp.x - 1,
+    fz = camp.z + 1.3
+  const embers = new Batch()
+  for (let i = 0; i < 12; i++) {
+    const a = (i * pi) / 6,
+      dx = Math.cos(a),
+      dz = Math.sin(a)
+    land.ball(
+      fx + 0.314 * dx,
+      0.099,
+      fz + 0.314 * dz,
+      0.109,
+      0.085,
+      0.103,
+      i % 2 ? '#756458' : '#917865',
+    )
+    if (i % 2)
+      land.beam(
+        [fx + 0.22 * dx, 0.094, fz + 0.22 * dz],
+        [fx - 0.06 * dx, 0.345, fz - 0.06 * dz],
+        0.066,
+        '#50311f',
+      )
+    embers.tube(
+      0.12 * dx,
+      0.14,
+      0.12 * dz,
+      0.093,
+      0.23 + (i % 3) * 0.09,
+      i % 2 ? '#ff8316' : '#ffd658',
+      0.001,
+      5,
+      0,
+      -dx * 0.33,
+      dz * 0.33,
+    )
+  }
+  const flame = embers.mesh(new T.MeshBasicMaterial({ vertexColors: true }))
+  flame.position.set(fx, 0.116, fz)
+  const sparks = new T.InstancedMesh(
+    new T.IcosahedronGeometry(0.012),
+    new T.MeshBasicMaterial({ color: '#ffd261' }),
+    18,
+  )
+  sparks.frustumCulled = false
+  scene.add(flame, sparks)
   // Barn, loft, silo and wind pump beyond the southern pasture.
   house(land, -9, 18, 2.46, '#6d3223')
   land.box(-9, 1.19, 19.58, 3.69, 2.35, 0.089, '#92372a')
@@ -150,7 +204,7 @@ export function countrysideLife(scene: T.Group) {
     neck.position.set(0.267, 0.502, 0)
     root.add(neck)
     root.position.set(
-      cow ? -8 + j * 1.18 : deer ? 4 + j * 0.262 : -9 + j * 0.938,
+      cow ? -8 + j * 1.18 : deer ? 1.28 + j * 0.262 : -9 + j * 0.938,
       0.049,
       cow ? 3 + j * 0.25 : deer ? 3.54 + j * 0.23 : 6.52 + 0.26 * Math.sin(j),
     )
@@ -181,8 +235,29 @@ export function countrysideLife(scene: T.Group) {
   )
   fire.frustumCulled = false
   scene.add(wheel, land.mesh(), fish, oval, hare, flock, fire)
+  let sprint = 1.3,
+    side = 1,
+    lane = 3.22,
+    pace = 1
   const dummy = new T.Object3D()
   return (t: number, p: Point, s: Climate, low: boolean) => {
+    sparks.visible = flame.visible = s.storm < 0.65 && Math.hypot(p.x - fx, p.z - fz) < 13
+    if (flame.visible) {
+      flame.scale.y = 0.84 + 0.17 * Math.sin(12 * t) + 0.12 * Math.sin(17.48 * t)
+      flame.rotation.y = t * 2
+      for (let i = 0; i < 18; i++) {
+        const u = (t * 0.83 + i * 0.387) % 1
+        dummy.position.set(
+          fx + 0.108 * Math.sin(i * 4 + t * 3) + u * u * 0.29,
+          0.25 + u * 1.11,
+          fz + 0.137 * Math.cos(t + i),
+        )
+        dummy.scale.setScalar(1 - u)
+        dummy.updateMatrix()
+        sparks.setMatrixAt(i, dummy.matrix)
+      }
+      sparks.instanceMatrix.needsUpdate = true
+    }
     wheel.rotation.z = t * 0.49
     fish.visible = s.cover < 0.4
     fish.position.set(-6.71 + 0.47 * Math.sin(t), 0, 4.93 + 0.18 * Math.sin(t * 0.63))
@@ -193,9 +268,22 @@ export function countrysideLife(scene: T.Group) {
         neck.rotation.z =
           -T.MathUtils.smoothstep(d, 1.7, 3.4) * (1.45 + 0.086 * Math.sin(t * 2.4 + root.rotation.y))
     }
-    const run = t % 19
-    hare.visible = run < 4
-    hare.position.set(-3.9 + run * 1.95, 0.06 + 0.127 * Math.abs(Math.sin(10 * t)), 3.14)
+    const run = (t - sprint) * pace
+    if (run > 4) {
+      sprint = t + 6 + Math.random() * 13
+      side = Math.random() < 0.5 ? -1 : 1
+      lane = Math.random() < 0.5 ? 2.07 : 5.95
+      pace = 0.83 + Math.random() * 0.49
+    }
+    hare.visible = run >= 0 && run < 4
+    if (hare.visible) {
+      const hop = Math.sin(run * 11)
+      const x = side * (run * 1.91 - 3.82)
+      const z = lane + 0.21 * Math.sin(3 * run)
+      hare.position.set(x, ground(x, z) + 0.147 * Math.abs(hop), z)
+      hare.rotation.set(0, side > 0 ? 0 : pi, 0.32 * Math.cos(run * 22), 'YXZ')
+      hare.scale.setScalar(Math.min(1, run * 4, (4 - run) * 4))
+    }
     flock.position.set(((t * 1.3) % 49) - 24, 4.42 + 0.23 * Math.cos(t * 0.91), -7)
     fire.visible = s.summer > 0.55 && s.night + s.sunset > 0.51
     if (fire.visible) {

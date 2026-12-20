@@ -84,7 +84,7 @@ export function banner(
     }
   })
   const mesh = new T.Mesh(
-    new T.PlaneGeometry(w, h, 28, 10),
+    new T.PlaneGeometry(w, h, 42, 16),
     new T.MeshStandardMaterial({ map, alphaTest: 0.45, side: T.DoubleSide, roughness: 0.82 }),
   )
   mesh.name = nepal ? 'Flag of Nepal' : 'US flag'
@@ -111,9 +111,15 @@ export function banner(
        uniform vec3 wave;
        vec3 cloth(vec3 p){
          float u=clamp(p.x/wave.z+.5,0.,1.);
-         p.z+=wave.y*u*(.119*sin(9.*u-4.6*wave.x+p.y*1.2)+.041*sin(16.*u-6.*wave.x));
-         p.y+=u*(.038*sin(5.*u-4.*wave.x)-.048);
-         p.x-=.046*u*u;
+         float t=wave.x;
+         float gust=.74+.17*sin(1.84*t+wave.z*8.)+.09*sin(3.21*t+u);
+         float strength=(.52+.48*wave.y)*gust;
+         float swell=9.*u-5.45*t+1.9*p.y+.68*sin(2.7*t-3.*u);
+         float flutter=19.*u-9.33*t+5.*p.y+sin(swell);
+         float drape=sin(3.14159*u);
+         p.z+=strength*(u*(.107*sin(swell)+.037*sin(flutter)+.013*sin(29.*u-12.*t-8.*p.y))+.041*drape*cos(swell-.83));
+         p.y+=u*(strength*(.048*sin(swell-1.21)+.019*sin(flutter))-.09*(1.-strength))-.038*drape;
+         p.x-=u*(.023+.062*(1.-strength)+.019*sin(swell+.75)+.012*u*sin(flutter));
          return p;
        }
       ` +
@@ -128,9 +134,70 @@ export function banner(
           )
     }
   }
-  // Maximum envelope [x,x+w] × [z-.16,z+.16] includes every weather state.
+  // Maximum envelope [x,x+w] × [z-.20,z+.20] includes every weather state.
   mesh.geometry.boundingSphere = new T.Sphere(new T.Vector3(), Math.hypot(w, h) * 0.5 + 0.22)
   return (t: number, wind = 1) => {
     wave.value.set(t, Math.min(1, wind), w)
+  }
+}
+
+// A vitreous enamel highway shield on weathered timber. Both faces read forwards.
+let highway: T.MeshLambertMaterial | undefined
+export function routePost(
+  scene: T.Group,
+  b: Batch,
+  x: number,
+  y: number,
+  z: number,
+  yaw: number,
+  size = 1,
+) {
+  if (!highway) {
+    const map = picture(256, 272, (g) => {
+      const outline = new Path2D(
+        'M128 12Q168 38 210 10L248 49C207 112 264 125 230 194C210 239 156 232 128 262C100 232 46 239 26 194C-8 125 49 112 8 49L46 10Q88 38 128 12Z',
+      )
+      g.fillStyle = '#fff0cb'
+      g.fill(outline)
+      g.strokeStyle = '#40291d'
+      g.lineJoin = 'round'
+      g.lineWidth = 10
+      g.stroke(outline)
+      g.clip(outline)
+      g.fillStyle = '#9e3425'
+      g.fillRect(0, 0, 256, 94)
+      g.fillStyle = '#fff3d6'
+      g.textAlign = 'center'
+      g.font = '900 42px Georgia'
+      g.fillText('ROUTE', 128, 79, 169)
+      g.fillStyle = '#251e1b'
+      g.font = '900 142px Arial'
+      g.fillText('66', 128, 207, 176)
+      g.fillStyle = '#362118'
+      for (const v of [32, 228]) {
+        g.beginPath()
+        g.arc(128, v, 4, 0, 2 * pi)
+        g.fill()
+      }
+      for (let i = 0; i < 1300; i++) {
+        g.globalAlpha = 0.21
+        g.fillRect((i * 937) % 256, (i * i * 373) % 271, 1 + (i % 4), 1.8)
+      }
+    })
+    highway = new T.MeshLambertMaterial({ map, alphaTest: 0.45 })
+  }
+  b.box(x, y + 0.738 * size, z, 0.087 * size, 1.52 * size, 0.091 * size, '#573825', yaw)
+  b.box(x, y + 1.53 * size, z, 0.099 * size, 0.033 * size, 0.102 * size, '#a27248', yaw)
+  const g = new T.PlaneGeometry(0.62 * size, 0.66 * size)
+  for (const s of [-1, 1]) {
+    const m = new T.Mesh(g, highway)
+    m.rotation.y = yaw + (s === 1 ? 0 : pi)
+    m.position.set(
+      x + s * 0.05 * size * Math.sin(yaw),
+      y + 1.306 * size,
+      z + s * 0.05 * size * Math.cos(yaw),
+    )
+    m.name = 'Route 66'
+    scene.add(m)
   }
 }

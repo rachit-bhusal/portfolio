@@ -158,6 +158,7 @@ export function lasso(
     leave = 0
     if (item === target) return
     drop()
+    cast = Math.min(cast, 0.43)
     target = item
     greeting = false
     trick = 0
@@ -224,7 +225,7 @@ export function lasso(
       age += dt
       if (age >= 2.82) greeting = false
     }
-    const gesture = greeting ? ease(age / 0.49) * ease((2.81 - age) / 0.48) : 0
+    const gesture = greeting ? ease(age / 0.46) * ease((2.81 - age) / 0.48) : 0
     if (greeting) {
       grip = ease((age - 0.18) / 0.58) * ease((2.75 - age) / 0.63)
       hatLift = ease((age - 0.78) / 0.51) * ease((2.12 - age) / 0.48)
@@ -237,12 +238,12 @@ export function lasso(
     const ready = grip < 0.04 && !greeting
     const casting = ready && (!!target || trick === 1)
     if (target && ready) catchAge += dt
-    if (target && catchAge >= 0.295 && catchAge - dt < 0.295) audio.rope('throw')
+    if (target && catchAge >= 0.235 && catchAge - dt < 0.235) audio.rope('throw')
     if (!target && cast === 1) audio.rope('return')
-    if (!target) cast = clamp(cast - dt / 0.49)
-    else if (ready && (cast > 0 || catchAge > 0.295)) cast = clamp(cast + dt / 0.409)
+    if (!target) cast = clamp(cast - dt / 0.46)
+    else if (ready && (cast > 0 || catchAge > 0.235)) cast = clamp(cast + dt / 0.378)
     const flight = ease(cast)
-    const tight = target ? ease((catchAge - 0.69) / 0.21) * flight : 0
+    const tight = target ? ease((catchAge - 0.59) / 0.17) * flight : 0
     if (tight > 0.07 && target && !target.button.classList.contains('caught')) {
       target.button.classList.add('caught')
       audio.rope('catch')
@@ -336,20 +337,20 @@ export function lasso(
       const amount = item.pull
       item.label.style.transform = amount
         ? 'translate(' +
-          item.dx * amount * 8 +
+          item.dx * amount * 8.7 +
           'px,' +
-          item.dy * amount * 8 +
+          item.dy * amount * 8.7 +
           'px) rotate(' +
           item.dx * amount * 3.6 +
           'deg) scaleX(' +
-          (1 - 0.058 * amount) +
+          (1 - 0.079 * amount) +
           ')'
         : ''
       for (let j = 0; j < item.label.children.length; j++) {
         const e = item.label.children[j] as HTMLElement
         e.style.transform = amount
           ? 'translateY(' +
-            (0.115 * item.velocity * Math.sin(j * 0.8) + 0.31 * amount * Math.sin(j)) +
+            (0.154 * item.velocity * Math.sin(j * 0.8) + 0.31 * amount * Math.sin(j)) +
             'px)'
           : ''
       }
@@ -361,11 +362,15 @@ export function lasso(
     }
     if (target) {
       const b = target.label.getBoundingClientRect()
-      const k = flight < 0.08 ? 1 : 1 - Math.exp(-23 * dt)
+      const k = flight < 0.08 || tight > 0.42 ? 1 : 1 - Math.exp(-27 * dt)
       x += (b.left + b.width * 0.5 - x) * k
       y += (b.top + b.height * 0.5 - y) * k
-      rx += (b.width * 0.5 + 22 - 16 * tight - rx) * k
-      ry += (b.height * 0.5 + 14 - 12 * tight - ry) * k
+      rx += (b.width * 0.5 + 28 - 22 * tight - rx) * k
+      ry += (target.label.offsetHeight * 0.5 + 21 - 20 * tight - ry) * k
+    }
+    if (!target) {
+      rx += dt * 43 * flight
+      ry += dt * 52 * flight
     }
     head.localToWorld(tip.set(0, 0.665, 0)).project(camera)
     // Wind down through a final smaller turn at the saddle before hiding the overlay.
