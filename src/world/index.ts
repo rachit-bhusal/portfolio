@@ -328,7 +328,7 @@ export function createWorld(stage: HTMLElement, visit: (id: string) => void, fal
         hudTime = now
       }
     } else {
-      hero.update(t, env.storm)
+      hero.update(t, env.wind)
       orchard(env)
       if (frame === 1) updateHud(ride, controls.name, theme, false)
     }

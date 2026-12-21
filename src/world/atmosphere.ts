@@ -320,6 +320,7 @@ export function atmosphere(
     'rain',
     'snow',
     'storm',
+    'wind',
     'cloud',
     'mist',
     'night',
@@ -348,7 +349,7 @@ export function atmosphere(
       state[k] = reduce ? target[k] : T.MathUtils.damp(state[k], target[k], rate, dt)
     }
     const s = state,
-      wind = 0.6 + 0.26 * Math.sin(0.8 * t) + 1.4 * s.storm
+      wind = 0.23 + 1.19 * s.wind + 0.19 * Math.sin(0.8 * t) + 0.52 * s.storm
     seasons.set(s.spring, s.summer, s.fall, s.bare)
     weather.set(s.cover, s.rain, wind, s.cloud)
     lights.set(t, s.night, s.winter, s.sunset)

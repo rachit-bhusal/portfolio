@@ -1,3 +1,4 @@
+import type { SignKind } from './places'
 import { outline, field, moon, sun } from '../pennant.ts'
 import * as T from 'three'
 import { Batch, pi, slate, gold } from './kit'
@@ -142,7 +143,114 @@ export function banner(
 }
 
 // A vitreous enamel highway shield on weathered timber. Both faces read forwards.
-let highway: T.MeshLambertMaterial | undefined
+const enamel = new Map<SignKind, T.MeshLambertMaterial>()
+function plate(g: CanvasRenderingContext2D, kind: SignKind) {
+  const cream = '#fff4d9',
+    ink = '#211c19',
+    red = '#b72317'
+  g.lineJoin = 'round'
+  g.lineCap = 'round'
+  g.textAlign = 'center'
+  function words(text: string, size: number, y: number, w: number, color = ink) {
+    g.fillStyle = color
+    g.font = '900 ' + size + 'px Arial'
+    g.fillText(text, 128, y, w)
+  }
+  function fill(shape: Path2D, colour: string, edge: string, width: number) {
+    g.fillStyle = colour
+    g.fill(shape)
+    g.strokeStyle = edge
+    g.lineWidth = width
+    g.stroke(shape)
+    g.clip(shape)
+  }
+  if (kind === 'stop') {
+    const octagon = new Path2D('M78 17H178L247 86V186L178 255H78L9 186V86Z')
+    fill(octagon, red, '#591d12', 12)
+    g.strokeStyle = cream
+    g.lineWidth = 17
+    g.stroke(octagon)
+    words('STOP', 82, 166, 208, cream)
+  } else if (kind === 'interstate') {
+    const shield = new Path2D(
+      'M128 19Q170 35 216 13Q266 64 234 156Q206 227 128 256Q50 227 22 156Q-10 64 40 13Q86 35 128 19Z',
+    )
+    fill(shield, '#153f78', cream, 12)
+    g.fillStyle = red
+    g.fillRect(0, 0, 256, 88)
+    g.fillStyle = cream
+    g.fillRect(0, 87, 256, 6)
+    words('INTERSTATE', 29, 74, 196, cream)
+    words('40', 125, 202, 161, cream)
+  } else if (kind === 'speed') {
+    const rect = new Path2D()
+    rect.roundRect(41, 10, 174, 252, 12)
+    fill(rect, cream, ink, 9)
+    words('SPEED', 42, 77, 147)
+    words('LIMIT', 43, 121, 145)
+    words('15', 126, 228, 150)
+  } else if (kind === 'camp') {
+    const rect = new Path2D()
+    rect.roundRect(12, 20, 232, 232, 14)
+    fill(rect, '#634027', cream, 9)
+    g.fillStyle = cream
+    g.fill(
+      new Path2D(
+        'M38 164L93 74L85 60L93 55L100 66L108 55L116 60L108 74L162 164H126L100 114L74 164Z M133 84L174 84L221 164H174Z',
+      ),
+    )
+    words('CAMP', 42, 214, 158, cream)
+  } else if (kind === 'bridge' || kind === 'curve' || kind === 'junction') {
+    const diamond = new Path2D('M128 14L250 136L128 258L6 136Z')
+    fill(diamond, '#ffbc28', ink, 8)
+    g.strokeStyle = ink
+    g.lineWidth = 20
+    if (kind === 'junction') {
+      g.fillStyle = ink
+      g.fill(new Path2D('M66 98H190V125H142V201H114V125H66Z'))
+    } else if (kind === 'bridge') {
+      words('NARROW', 33, 133, 156)
+      words('BRIDGE', 34, 168, 145)
+    } else {
+      g.stroke(new Path2D('M94 204V170Q94 148 126 143Q163 138 163 110V97'))
+      g.fillStyle = ink
+      g.fill(new Path2D('M129 111L163 65L197 111Z'))
+    }
+  } else {
+    const outline = new Path2D(
+      'M128 12Q168 38 210 10L248 49C207 112 264 125 230 194C210 239 156 232 128 262C100 232 46 239 26 194C-8 125 49 112 8 49L46 10Q88 38 128 12Z',
+    )
+    g.fillStyle = '#fff0cb'
+    g.fill(outline)
+    g.strokeStyle = '#40291d'
+    g.lineJoin = 'round'
+    g.lineWidth = 10
+    g.stroke(outline)
+    g.clip(outline)
+    g.fillStyle = '#9e3425'
+    g.fillRect(0, 0, 256, 94)
+    g.fillStyle = '#fff3d6'
+    g.textAlign = 'center'
+    g.font = '900 42px Georgia'
+    g.fillText('ROUTE', 128, 79, 169)
+    g.fillStyle = '#251e1b'
+    g.font = '900 142px Arial'
+    g.fillText('66', 128, 207, 176)
+  }
+  for (const y of [43, 232]) {
+    g.fillStyle = '#614733'
+    g.beginPath()
+    g.arc(128, y, 4, 0, pi * 2)
+    g.fill()
+    g.fillStyle = '#eedfb6'
+    g.fillRect(126, y - 2, 4, 2)
+  }
+  for (let i = 0; i < 1700; i++) {
+    g.fillStyle = i % 2 ? '#471a0a' : '#ffecd2'
+    g.globalAlpha = 0.16
+    g.fillRect((i * 937) % 256, (i * i * 373) % 271, 1 + (i % 4), 1.8)
+  }
+}
 export function routePost(
   scene: T.Group,
   b: Batch,
@@ -151,40 +259,13 @@ export function routePost(
   z: number,
   yaw: number,
   size = 1,
+  kind: SignKind = 'route',
 ) {
+  let highway = enamel.get(kind)
   if (!highway) {
-    const map = picture(256, 272, (g) => {
-      const outline = new Path2D(
-        'M128 12Q168 38 210 10L248 49C207 112 264 125 230 194C210 239 156 232 128 262C100 232 46 239 26 194C-8 125 49 112 8 49L46 10Q88 38 128 12Z',
-      )
-      g.fillStyle = '#fff0cb'
-      g.fill(outline)
-      g.strokeStyle = '#40291d'
-      g.lineJoin = 'round'
-      g.lineWidth = 10
-      g.stroke(outline)
-      g.clip(outline)
-      g.fillStyle = '#9e3425'
-      g.fillRect(0, 0, 256, 94)
-      g.fillStyle = '#fff3d6'
-      g.textAlign = 'center'
-      g.font = '900 42px Georgia'
-      g.fillText('ROUTE', 128, 79, 169)
-      g.fillStyle = '#251e1b'
-      g.font = '900 142px Arial'
-      g.fillText('66', 128, 207, 176)
-      g.fillStyle = '#362118'
-      for (const v of [32, 228]) {
-        g.beginPath()
-        g.arc(128, v, 4, 0, 2 * pi)
-        g.fill()
-      }
-      for (let i = 0; i < 1300; i++) {
-        g.globalAlpha = 0.21
-        g.fillRect((i * 937) % 256, (i * i * 373) % 271, 1 + (i % 4), 1.8)
-      }
-    })
+    const map = picture(256, 272, (g) => plate(g, kind))
     highway = new T.MeshLambertMaterial({ map, alphaTest: 0.45 })
+    enamel.set(kind, highway)
   }
   b.box(x, y + 0.738 * size, z, 0.087 * size, 1.52 * size, 0.091 * size, '#573825', yaw)
   b.box(x, y + 1.53 * size, z, 0.099 * size, 0.033 * size, 0.102 * size, '#a27248', yaw)
@@ -197,7 +278,7 @@ export function routePost(
       y + 1.306 * size,
       z + s * 0.05 * size * Math.cos(yaw),
     )
-    m.name = 'Route 66'
+    m.name = 'Highway sign · ' + kind
     scene.add(m)
   }
 }

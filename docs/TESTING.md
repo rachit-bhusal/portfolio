@@ -62,6 +62,10 @@ Windows Chrome on Intel UHD Graphics 630, ANGLE D3D11. Run `node tests/profile.m
 
 Short runs vary with GPU load. Simultaneous browser tests on the same GPU produced much lower rates. Phone layouts and gestures were checked in Chrome touch emulation. Physical phone performance and Safari remain unmeasured.
 
+## Weather and sound
+
+Run `node tests/local-weather.mjs` with the production preview running. The test supplies a simulated device position and controlled weather responses to exercise permission denial, cancellation, coordinate rounding, manual overrides, service outages and music volume in Chrome at desktop and phone sizes. [Environment panel](weather.png) · [Signs at the trailhead](riding.png) · [Interstate marker](route.png)
+
 ## Reproducible tests
 
 1. Run `npm run lint`, `npm run build`, and `npm run preview`.

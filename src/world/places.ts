@@ -120,12 +120,21 @@ export const groves = [
   [-12.86, 10.94],
   [1.98, -3.87],
 ]
-export const shields = [
-  [1.54, -1.58, -0.38],
-  [-8.15, -1.85, 1.15],
-  [8.72, 1.43, -2.1],
-  [3.62, 6.96, -1.5],
-]
+// x, z, bearing, sign and scale. Keep each post outside the horse's turning radius.
+export const signposts = [
+  [1.54, -1.58, -0.38, 'stop', 0.95],
+  [-8.15, -1.85, 1.15, 'curve', 0.91],
+  [8.72, 1.43, -2.1, 'interstate', 0.93],
+  [3.62, 6.96, -1.5, 'route', 0.88],
+  [-1.52, 1.59, 0.37, 'stop', 0.86],
+  [1.44, -6.12, -0.34, 'junction', 0.8],
+  [2.34, 1.32, -1.16, 'bridge', 0.74],
+  [8.9, -1.52, -1.12, 'speed', 0.79],
+  [-8.64, 3.42, -0.55, 'camp', 0.89],
+  [-10.62, -5.95, 0.9, 'route', 0.92],
+  [1.66, 5.86, -2.85, 'curve', 0.86],
+] as const
+export type SignKind = (typeof signposts)[number][3]
 export const trees = groves.flatMap(([x, z], i) =>
   [
     [x, z, 0.13],

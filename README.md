@@ -29,7 +29,9 @@ With the preview running on port 4173, run `npm test` in another terminal. The s
 
 On the homepage, Rachit lifts his hat to greet visitors. Press Escape or select a destination to skip the greeting. Hover a destination or focus it with the keyboard to see the rider throw the lasso. Click at any point to travel. Hover, tap or focus the developer hat for a greeting. During exploration, the navigation uses simple highlights and the rope is removed. Sound starts muted. Use the speaker button to enable the rope, hoofbeats, whinny and ambient sounds.
 
-Open the weather control next to the time button to choose a season, sky and time of day. Each can follow its own automatic setting. The world uses the Russellville, Arkansas clock in `America/Chicago` and changes seasons in March, June, September and December. Weather is simulated locally. The settings and lightning switch are saved in this browser. Close the panel to see the transition. Reduced motion skips the transition and disables lightning and the lasso.
+**Environment** uses [Open-Meteo](https://open-meteo.com/) for current conditions in Russellville, Arkansas. The scene refreshes about every 15 minutes while visible. **Use my location** asks for browser permission and sends coordinates rounded to 0.1° directly to Open-Meteo. The site keeps only that approximate area in memory for this visit. Selecting **Use Russellville**, changing the weather manually or reloading drops the area. If live data is unavailable, the panel labels the simulated fallback.
+
+Use the season, weather and time menus to override automatic settings. The scene uses local sunrise, sunset and time zone, with seasons reversed in the southern hemisphere. Close the panel to see the transition. Reduced motion skips the transition and disables lightning and the lasso.
 
 Select the horse or **Explore My World** to ride freely. Select a destination from the floating navigation bar for a guided ride. The map and landmark menus offer automatic riding, a route to follow manually, fast travel, and direct access to information. The map remembers visited locations for the session. Drag on the opening scene to orbit the stationary horse. Double-click an empty part of the scenery to center it again. Open the stable to find the riding guide, CV and contact information.
 
@@ -52,7 +54,7 @@ The five stops are the Home Stable, Nepal, Arkansas Tech University, New York an
 | F | Fullscreen where supported |
 | R / Escape | Reset horse / close panel or return home |
 
-On touchscreens use the joystick, Jump and Gallop. Drag the scene to look around. Steer to take over automatic travel. In Guide Me mode, steering follows your own input and the arrows remain until arrival or cancellation. Adjust the dead zone and continuous galloping under Settings. Settings include camera distance, reset options and Auto, Low, Medium and High graphics. Enable sound in the header to hear the trail.
+On touchscreens use the joystick, Jump and Gallop. Drag the scene to look around. Steer to take over automatic travel. In Guide Me mode, steering follows your own input and the arrows remain until arrival or cancellation. Adjust the dead zone and continuous galloping under Settings. Settings include camera distance, reset options and Auto, Low, Medium and High graphics. Enable sound in the header to hear the trail. Adjust **Trail music** in Settings to change the volume of *West of the River*, an original guitar theme. Set it to zero to keep only the ambience and effects. The browser remembers the volume.
 
 ![Guided ride](docs/route.png)
 

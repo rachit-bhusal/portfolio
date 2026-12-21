@@ -105,6 +105,14 @@ function visit(id: string) {
     continuous.onchange = () => {
       if (world) world.ride.pad.continuous = continuous.checked
     }
+    const music = $<HTMLInputElement>('#musicLevel')
+    const amount = $<HTMLOutputElement>('#musicValue')
+    music.value = String(world?.audio.musicLevel ?? 58)
+    amount.value = music.value + '%'
+    music.oninput = () => {
+      if (world) world.audio.musicLevel = +music.value
+      amount.value = music.value + '%'
+    }
     const range = $<HTMLInputElement>('#distance')
     if (world) range.value = String(world.controls.range * 100)
     range.oninput = () => {
@@ -154,9 +162,9 @@ function chime() {
   const o = audio.createOscillator(),
     g = audio.createGain(),
     now = audio.currentTime
-  o.frequency.setValueAtTime(470, now)
-  o.frequency.exponentialRampToValueAtTime(730, now + 0.09)
-  g.gain.setValueAtTime(0.047, now)
+  o.frequency.setValueAtTime(294, now)
+  o.frequency.exponentialRampToValueAtTime(330, now + 0.09)
+  g.gain.setValueAtTime(0.012, now)
   g.gain.exponentialRampToValueAtTime(0.0001, now + 0.22)
   o.connect(g)
   g.connect(audio.destination)
@@ -267,8 +275,10 @@ document.addEventListener('click', async (e) => {
       close()
       break
     case 'audio':
-      if (!audio) audio = new AudioContext()
-      else if (audio.state === 'running') await audio.suspend()
+      if (!audio) {
+        audio = new AudioContext()
+        if (audio.state !== 'running') await audio.resume()
+      } else if (audio.state === 'running') await audio.suspend()
       else await audio.resume()
       world?.audio.attach(audio)
       if (audio.state !== 'running') world?.audio.quiet()

@@ -1,3 +1,4 @@
+import { score } from './score'
 import type { Climate } from '../climate'
 import { deck, wet } from './trail'
 import { river } from './places'
@@ -29,10 +30,18 @@ export function countryside() {
     regional = 0,
     local: Climate | undefined,
     noise: AudioBuffer,
-    next = 0,
+    scoreBus: GainNode,
+    music: ReturnType<typeof score> | undefined,
+    timer: number | undefined,
     bird = 0,
     breath = 0,
-    note = 0
+    level = 58
+  try {
+    const value = localStorage.getItem('rachit.music')
+    if (value !== null && Number.isFinite(+value)) level = Math.min(100, Math.max(0, +value))
+  } catch {
+    /* private mode */
+  }
   function rustle(frequency: number) {
     const c = ctx!,
       osc = c.createBufferSource(),
@@ -58,7 +67,20 @@ export function countryside() {
     for (let i = 0; i < samples.length; i++) samples[i] = Math.random() * 2 - 1
     wind = rustle(355)
     water = rustle(2350)
-    rain = rustle(7700)
+    rain = rustle(5300)
+    scoreBus = c.createGain()
+    scoreBus.connect(c.destination)
+    scoreBus.gain.value = 0
+    music = score(c, scoreBus)
+    music.volume(level / 100)
+    // Schedule against the audio clock, independent of WebGL and reduced motion.
+    function fill() {
+      if (!music || c.state !== 'running') return
+      scoreBus.gain.setTargetAtTime(document.hidden ? 0 : 1, c.currentTime, 0.24)
+      if (!document.hidden && level > 0) music.schedule(c.currentTime + 0.58)
+    }
+    fill()
+    timer = window.setInterval(fill, 220)
   }
   function play(
     hz: number,
@@ -143,12 +165,8 @@ export function countryside() {
     master.gain.setTargetAtTime(active ? 0.74 : 0, t, 0.09)
     if (!active) return
     local = s
-    rain.gain.setTargetAtTime(0.083 * (s?.rain ?? 0), t, 0.51)
-    wind.gain.setTargetAtTime(
-      0.036 + 0.054 * (s?.storm ?? 0) + 0.02 * (s?.winter ?? 0) + 0.012 * Math.cos(t),
-      t,
-      0.42,
-    )
+    rain.gain.setTargetAtTime(0.051 * (s?.rain ?? 0), t, 0.51)
+    wind.gain.setTargetAtTime(0.013 + 0.033 * (s?.wind ?? 0) + 0.008 * Math.cos(t), t, 0.42)
     if (s && t > regional) {
       regional = t + 3 + Math.random() * 5
       if (Math.hypot(x - 13, z + 11) < 6) {
@@ -162,27 +180,34 @@ export function countryside() {
         noiseHit(4200, 0.15, 0.067, 0.47)
         play(1300, 850, 0.004, 0.12)
       } else if (s.summer > 0.3 || s.night > 0.6) {
-        for (let j = 0; j < 6; j++) play(3890, 4170, 0.0035, 0.08, 'sine', 0.105 * j)
+        for (let j = 0; j < 6; j++) play(3240, 3410, 0.0018, 0.08, 'sine', 0.105 * j)
       } else if (s.fall > 0.3) noiseHit(4300, 1.21, 0.076, 0.48)
     }
-    water.gain.setTargetAtTime(0.056 * Math.max(0, 1 - Math.abs(x - river(z)) / 2.3), t, 0.16)
-    if (t > next) {
-      const hz = [146.83, 220, 293.66, 369.99, 329.63, 246.94, 196, 220][note++ % 8]
-      for (let i = 1; i <= 4; i++) play(hz * i, hz * i * 0.999, 0.017 / i, 2.7 / i)
-      next = t + [1.21, 1.14, 2.55, 0.69][note % 4]
-    }
+    water.gain.setTargetAtTime(0.032 * Math.max(0, 1 - Math.abs(x - river(z)) / 2.3), t, 0.16)
     if (t > bird && s && s.storm + s.winter + s.night < 0.55) {
       bird = t + 9 + Math.random() * 14
-      play(1700, 2670, 0.008, 0.18)
-      play(2370, 1600, 0.006, 0.221, 'sine', 0.23)
+      play(1700, 2670, 0.004, 0.18)
+      play(2370, 1600, 0.003, 0.221, 'sine', 0.23)
     }
     if (t > breath) {
       breath = t + 5 + Math.random() * 6
-      wind.gain.linearRampToValueAtTime(0.15, t + 0.43)
+      wind.gain.linearRampToValueAtTime(0.062, t + 0.43)
       play(104, 59, 0.014, 0.63, 'triangle')
     }
   }
   return {
+    get musicLevel() {
+      return level
+    },
+    set musicLevel(value: number) {
+      level = Math.min(100, Math.max(0, value))
+      music?.volume(level / 100)
+      try {
+        localStorage.setItem('rachit.music', String(level))
+      } catch {
+        /* session only */
+      }
+    },
     quiet() {
       call?.pause()
     },
@@ -204,6 +229,9 @@ export function countryside() {
     sound,
     dispose() {
       call?.pause()
+      clearInterval(timer)
+      music?.dispose()
+      scoreBus?.disconnect()
       master?.disconnect()
       void ctx?.close()
     },

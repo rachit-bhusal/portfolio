@@ -658,3 +658,65 @@ header .brand:is(:focus-visible, .hello-hat) .code-pin {
     transform: translate(-2.46px, -0.2px);
   }
 }
+
+.forecastBox {
+  padding: 16px 18px;
+  border-radius: 14px;
+  background: linear-gradient(120deg, #f3dfbe, #f7eace);
+  color: #382516;
+}
+.sky-line {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 15px;
+  flex-wrap: wrap;
+}
+.forecastBox .temperature {
+  font:
+    700 18px Bitter,
+    Georgia,
+    serif;
+}
+.forecastBox .forecast,
+.forecastBox time,
+.forecastBox small.credit {
+  color: #5c4334;
+}
+.forecastBox .credit {
+  font-size: 12px;
+}
+.forecastBox .credit a {
+  color: #70301e;
+  text-decoration: underline;
+}
+.wx-status {
+  font-size: 13px;
+  max-width: 34ch;
+}
+.forecastBox[data-live='true'] .wx-status {
+  color: #1c5137;
+  font-weight: 700;
+}
+#locate {
+  color: #fff6df;
+  background: #73321f;
+  border-radius: 7px;
+  font-size: 14px;
+  padding: 10px 13px;
+  font-weight: 650;
+}
+#locate:hover {
+  background: #532619;
+}
+@media (max-width: 540px) {
+  .forecastBox strong {
+    font-size: 19px;
+  }
+  .forecastBox .temperature {
+    font-size: 16px;
+  }
+  .forecastBox {
+    padding: 13px;
+  }
+}

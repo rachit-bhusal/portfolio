@@ -102,7 +102,7 @@ export function district(group: T.Group, soil: T.Material) {
       near.visible = d < radius + (near.visible ? 1 : 0)
       mid.visible = d < (low ? 12 : 16) + (mid.visible ? 1 : 0)
       if (p.id === 'education') shell.visible = !mid.visible
-      if (d < 15 && t !== last) for (const run of anim) run(t, 0.67 + env.storm * 0.33)
+      if (d < 15 && t !== last) for (const run of anim) run(t, 0.5 + env.wind * 0.5)
     }
     if (t !== last || t === 0) {
       plane.position.set(34 - ((t * 2.23) % 68), 6.47, -11)

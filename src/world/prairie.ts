@@ -123,8 +123,8 @@ export function vista(surface: T.Material) {
   return {
     group,
     stableView,
-    update(t: number, storm: number) {
-      animate(t, 0.67 + 0.33 * storm)
+    update(t: number, wind: number) {
+      animate(t, 0.5 + 0.5 * wind)
       roll(t)
       flock.position.x = 0.45 * Math.sin(t * 0.23)
       flock.position.y = 0.108 * Math.cos(t * 0.56)

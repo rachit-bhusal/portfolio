@@ -70,7 +70,7 @@ export function breeze(scene: T.Object3D) {
       pivot.rotation.set(
         0.13,
         0,
-        (0.24 + s.storm * 0.46) * Math.sin(t * 3 + x * 4 + z) +
+        (0.15 + s.wind * 0.55) * Math.sin(t * 3 + x * 4 + z) +
           0.72 * Math.max(0, 1 - Math.hypot(x - r.x, z - r.z) * 2),
       )
       pivot.scale.setScalar(Math.abs(z) < 1.04 || Math.abs(x - river(z)) < 1.33 ? 0 : 1)

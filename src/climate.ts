@@ -1,3 +1,4 @@
+import { localSky, sunPhase, type Forecast } from './weather.ts'
 import { icon } from './icons.ts'
 export const seasons = ['Automatic', 'Spring', 'Summer', 'Autumn', 'Winter']
 export const weather = [
@@ -14,24 +15,26 @@ export const times = ['Automatic', 'Sunrise', 'Morning', 'Afternoon', 'Golden Ho
 export const defaults = { season: 0, weather: 0, time: 0, lightning: true }
 export type Preferences = typeof defaults
 const tz = 'America/Chicago'
-const clock = new Intl.DateTimeFormat('en-US', {
-  year: 'numeric',
-  month: 'numeric',
-  day: 'numeric',
-  hour: 'numeric',
-  hourCycle: 'h23',
-  minute: 'numeric',
-  timeZone: tz,
-})
-const stamp = new Intl.DateTimeFormat('en-US', {
-  month: 'short',
-  day: 'numeric',
-  year: 'numeric',
-  hour: 'numeric',
-  minute: '2-digit',
-  timeZone: tz,
-  timeZoneName: 'short',
-})
+const clock = (zone: string) =>
+  new Intl.DateTimeFormat('en-US', {
+    year: 'numeric',
+    month: 'numeric',
+    day: 'numeric',
+    hour: 'numeric',
+    hourCycle: 'h23',
+    minute: 'numeric',
+    timeZone: zone,
+  })
+const stamp = (zone: string) =>
+  new Intl.DateTimeFormat('en-US', {
+    month: 'short',
+    day: 'numeric',
+    year: 'numeric',
+    hour: 'numeric',
+    minute: '2-digit',
+    timeZone: zone,
+    timeZoneName: 'short',
+  })
 const lists = { season: seasons, weather, time: times }
 const key = 'rachit.environment.v1'
 export function settings() {
@@ -46,19 +49,22 @@ export function settings() {
   }
   return s
 }
-export function resolve(s: Preferences, now = new Date()) {
-  const parts = Object.fromEntries(clock.formatToParts(now).map((i) => [i.type, +i.value]))
+export function resolve(s: Preferences, now = new Date(), live?: Forecast) {
+  const f = s.weather ? undefined : live
+  const local = clock(f?.timezone ?? tz)
+  const parts = Object.fromEntries(local.formatToParts(now).map((i) => [i.type, +i.value]))
   const { year, month, day, hour, minute } = parts
   const start = month - (month % 3) - 1
   const progress = s.season
     ? 0.51
     : (Date.UTC(year, month - 1, day, hour) - Date.UTC(year, start, 1)) /
       (Date.UTC(year, start + 3, 1) - Date.UTC(year, start, 1))
-  const season = s.season || Math.floor((month % 12) / 3) || 4
+  const season = s.season || Math.floor(((month + (f?.south ? 6 : 0)) % 12) / 3) || 4
   const h = hour + minute / 60,
     solar = season === 4 ? -1 : season === 2 ? 1 : 0
   const time =
     s.time ||
+    (f && sunPhase(f, h)) ||
     (h < 5.95 - solar * 0.7
       ? 6
       : h < 7.6 - solar * 0.7
@@ -75,6 +81,7 @@ export function resolve(s: Preferences, now = new Date()) {
   const pattern = (day * 7 + month + Math.floor(hour / 6)) % 12
   const sky =
     s.weather ||
+    f?.sky ||
     (season === 4
       ? 6
       : pattern === 0
@@ -111,11 +118,14 @@ export function resolve(s: Preferences, now = new Date()) {
           : season === 1
             ? Math.max(0, 1 - progress * 4)
             : 0,
-    rain: sky === 4 ? 0.76 : sky === 5 ? 1 : 0,
+    wind: f ? Math.min(1, f.wind / 38) : sky === 5 ? 1 : 0.34,
+    rain: sky === 4 ? (f ? Math.min(0.97, 0.33 + f.precipitation * 0.54) : 0.76) : sky === 5 ? 1 : 0,
     storm: sky === 5 ? 1 : 0,
     snow: sky === 6 ? 1 : 0,
-    cover: Math.max(frost, sky === 6 ? 0.67 : 0),
-    cloud: [0, 0.03, 0.46, 0.87, 0.9, 1, 0.7, 0.55][sky],
+    cover: f
+      ? Math.min(1, Math.max(f.depth * 17, sky === 6 ? 0.35 : 0))
+      : Math.max(frost, sky === 6 ? 0.67 : 0),
+    cloud: f?.cloud ?? [0, 0.03, 0.46, 0.87, 0.9, 1, 0.7, 0.55][sky],
     mist:
       sky === 7
         ? 1
@@ -125,7 +135,7 @@ export function resolve(s: Preferences, now = new Date()) {
             ? 0.45
             : sky === 4
               ? 0.32
-              : season === 3 && time === 2
+              : !f && season === 3 && time === 2
                 ? 0.29
                 : 0,
     night: time === 6 ? 1 : 0,
@@ -137,30 +147,55 @@ export function resolve(s: Preferences, now = new Date()) {
 export type Climate = ReturnType<typeof resolve>
 export const symbols = ['sun', 'flower', 'sun', 'leaf', 'snowflake']
 export function climateUI(panel: HTMLElement, apply: (state: Climate) => void) {
-  let prefs = settings(),
-    state = resolve(prefs)
+  let prefs = settings()
+  let state = resolve(prefs)
+  const live = localSky(update)
   const env = document.querySelector<HTMLButtonElement>('[data-action=environment]')!
   const quick = document.querySelector<HTMLButtonElement>('[data-action=sun]')!
   function update() {
-    state = resolve(prefs)
-    const glyph = state.rain
-      ? 'rain'
-      : state.snow
-        ? 'snowflake'
-        : state.night
-          ? 'moon'
-          : symbols[state.season]
+    const f = prefs.weather ? undefined : live.reading
+    state = resolve(prefs, new Date(), f)
+    const glyph = [
+      '',
+      state.night ? 'clearNight' : 'clear',
+      state.night ? 'nightCloud' : 'partly',
+      'cloud',
+      'rain',
+      'storm',
+      'snowflake',
+      'fog',
+    ][state.sky]
     env.innerHTML = icon(glyph)
     env.title = seasons[state.season] + ' · ' + weather[state.sky] + ' · ' + times[state.time]
+    if (f) env.title += ' · ' + f.celsius + '°C · Live'
+    env.ariaLabel = 'Season, weather and time · ' + env.title
     quick.innerHTML = icon(state.night ? 'moon' : state.sunset > 0.5 ? 'sunset' : 'sun')
     document.documentElement.dataset.time = String(state.night ? 2 : state.sunset > 0.5 ? 1 : 0)
-    const date = panel.querySelector('time')
-    if (date) date.textContent = stamp.format(new Date()) + ' · ' + seasons[state.season]
-    const out = panel.querySelector('.forecast')
-    if (out) out.textContent = weather[state.sky] + ' · ' + times[state.time] + ' · Simulated weather'
+    const card = panel.querySelector<HTMLElement>('.forecastBox')
+    if (card) {
+      const location = live.personal ? 'Your area' : 'Russellville, Arkansas'
+      card.querySelector('strong')!.textContent = location
+      card.querySelector('time')!.textContent =
+        stamp(f?.timezone ?? tz).format(new Date()) + ' · ' + seasons[state.season]
+      card.querySelector('.forecast')!.textContent =
+        weather[state.sky] +
+        ' · ' +
+        times[state.time] +
+        (f ? ' · ' + f.wind + ' km/h wind' : ' · Simulated weather')
+      card.querySelector('.temperature')!.textContent = f
+        ? f.celsius + '°C / ' + Math.round(f.celsius * 1.8 + 32) + '°F'
+        : ''
+      card.querySelector('.wx-status')!.textContent =
+        live.status ||
+        (f ? 'Live · Updated ' + f.updated : prefs.weather ? 'Choose Automatic for live weather.' : '')
+      const use = card.querySelector<HTMLButtonElement>('#locate')!
+      use.textContent = live.locating ? 'Cancel' : live.personal ? 'Use Russellville' : 'Use my location'
+      card.dataset.live = String(!!f)
+    }
     apply(state)
   }
   function save() {
+    if (!prefs.weather) void live.refresh()
     try {
       localStorage.setItem(key, JSON.stringify(prefs))
     } catch {
@@ -170,7 +205,7 @@ export function climateUI(panel: HTMLElement, apply: (state: Climate) => void) {
   }
   function open() {
     const body = panel.querySelector<HTMLElement>('.inside')!
-    body.innerHTML = `<div class="forecastBox"><strong>Russellville, Arkansas</strong><time></time><small class="forecast"></small></div><div class="seasonCards">${seasons
+    body.innerHTML = `<div class="forecastBox"><div class="sky-line"><strong></strong><b class="temperature"></b></div><time></time><small class="forecast"></small><div class="sky-line"><span role="status" class="wx-status"></span><button id="locate" type="button"></button></div><small class="credit">Weather by <a href="https://open-meteo.com/" target="_blank" rel="noopener noreferrer">Open-Meteo</a>. Using your location shares a rounded area for this visit.</small></div><div class="seasonCards">${seasons
       .slice(1)
       .map(
         (name, i) =>
@@ -182,7 +217,10 @@ export function climateUI(panel: HTMLElement, apply: (state: Climate) => void) {
     body.onchange = (e) => {
       const el = e.target as HTMLInputElement
       if (el.id === 'flash') prefs.lightning = el.checked
-      else prefs[el.id as keyof typeof lists] = +el.value
+      else {
+        if (el.id === 'weather' && +el.value) live.reset()
+        prefs[el.id as keyof typeof lists] = +el.value
+      }
       save()
       body
         .querySelectorAll<HTMLElement>('[data-season]')
@@ -191,16 +229,32 @@ export function climateUI(panel: HTMLElement, apply: (state: Climate) => void) {
     body.onclick = (e) => {
       const b = (e.target as Element).closest('button')
       if (!b) return
-      if (b.id === 'autoReset') prefs = { ...defaults }
-      else if (b.dataset.season) prefs.season = +b.dataset.season
+      if (b.id === 'locate') {
+        prefs.weather = 0
+        body.querySelector<HTMLSelectElement>('#weather')!.value = '0'
+        if (live.personal || live.locating) live.reset()
+        else live.locate()
+        save()
+        return
+      }
+      if (b.id === 'autoReset') {
+        live.reset()
+        prefs = { ...defaults }
+      } else if (b.dataset.season) prefs.season = +b.dataset.season
       else return
       save()
       open()
     }
     update()
   }
-  update()
-  setInterval(update, 30000)
+  function tick() {
+    if (document.hidden) return
+    if (!prefs.weather) void live.refresh()
+    update()
+  }
+  tick()
+  document.addEventListener('visibilitychange', tick)
+  setInterval(tick, 30000)
   return {
     open,
     get state() {

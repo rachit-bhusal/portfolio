@@ -1,7 +1,7 @@
 import {
   ground,
   inland,
-  shields,
+  signposts,
   camp,
   trees as groves,
   fences,
@@ -36,7 +36,7 @@ fixedBlocks.push(
 )
 for (const side of [-1, 1])
   fixedBlocks.push([side * 2.64, temple.z - 0.37, 0.8, 0.79], [side * 2.78, temple.z + 1.01, 0.94, 0.1])
-for (const [x, z] of shields) fixedBlocks.push([x, z, 0.062])
+for (const [x, z] of signposts) fixedBlocks.push([x, z, 0.062])
 for (const [x, z, a, b] of fences) {
   const n = Math.ceil(Math.hypot(a - x, b - z) / 0.13)
   for (let i = 0; i <= n; i++) fixedBlocks.push([x + ((a - x) * i) / n, z + ((b - z) * i) / n, 0.047])

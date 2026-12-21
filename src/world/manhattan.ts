@@ -270,7 +270,7 @@ export function manhattan(local: T.Group, b: Batch, trim: Batch, fine: Batch) {
   const dummy = new T.Object3D()
   return (t: number, s: Climate, low: boolean) => {
     clock.rotation.z = -t * 0.045
-    flag(t, 0.67 + s.storm * 0.33)
+    flag(t, 0.5 + s.wind * 0.5)
     festive.visible = s.festive > 0.45
     night.visible = s.night + s.sunset > 0.32
     cab.position.set(((t * 1.22) % 9) - 4.5, 0, -2.64)
