@@ -30,11 +30,11 @@ export function createWorld(stage: HTMLElement, visit: (id: string) => void, fal
   const scene = new T.Scene()
   const sky = new T.HemisphereLight(0xfffbff, 0xffdcc3, 1.8),
     sun = new T.DirectionalLight(0xffe4ba, 2.37)
-  sun.position.set(-9, 15, 7)
   sun.castShadow = true
-  Object.assign(sun.shadow.camera, { left: -4, right: 4, top: 4, bottom: -4, near: 0.1, far: 45 })
-  sun.shadow.normalBias = 0.009
-  sun.shadow.bias = -0.0004
+  Object.assign(sun.shadow.camera, { left: -6, right: 6, top: 6, bottom: -6, near: 0.1, far: 60 })
+  sun.shadow.camera.updateProjectionMatrix()
+  sun.shadow.normalBias = 0.008
+  sun.shadow.bias = -0.00013
   sun.shadow.radius = 3
   renderer.shadowMap.type = T.PCFShadowMap
   renderer.shadowMap.autoUpdate = false
@@ -108,6 +108,7 @@ export function createWorld(stage: HTMLElement, visit: (id: string) => void, fal
             o.name === 'Facade' ||
             o.name === 'Flag of Nepal' ||
             o.name === 'US flag' ||
+            o.name.startsWith('Highway sign ·') ||
             o instanceof T.SkinnedMesh
         })
         physical = physics(world, ride)
@@ -121,7 +122,17 @@ export function createWorld(stage: HTMLElement, visit: (id: string) => void, fal
   }
   const pins = [...stage.querySelectorAll<HTMLElement>('.pin')]
   const reduce = matchMedia('(prefers-reduced-motion: reduce)')
-  const climate = atmosphere(scene, soil, horse.mesh.material, resolve(settings()), audio, backdrop)
+  const climate = atmosphere(
+    scene,
+    soil,
+    horse.mesh.material,
+    resolve(settings()),
+    audio,
+    backdrop,
+    () => {
+      dirty = true
+    },
+  )
   const env = climate.state
   let rope: ReturnType<typeof lasso> | undefined = lasso(horse, audio, reduce)
   let neigh = 0
@@ -154,8 +165,8 @@ export function createWorld(stage: HTMLElement, visit: (id: string) => void, fal
     scale = Math.min(devicePixelRatio, level === 'Low' ? 0.85 : level === 'High' ? 1.45 : 1.1)
     renderer.setPixelRatio(scale)
     ms = frames = 0
-    renderer.shadowMap.enabled = level !== 'Low'
-    const size = level === 'High' ? 1024 : 768
+    renderer.shadowMap.enabled = true
+    const size = level === 'High' ? 1536 : level === 'Low' ? 512 : 1024
     sun.shadow.mapSize.set(size, size)
     sun.shadow.map?.dispose()
     sun.shadow.map = null
@@ -246,7 +257,6 @@ export function createWorld(stage: HTMLElement, visit: (id: string) => void, fal
       }
       physical.sync(accumulator / step)
     }
-    kicker.intensity = mode ? 0 : 0.93
     world.visible = mode
     hero.group.visible = !mode
     const alpha = accumulator / step
@@ -280,14 +290,23 @@ export function createWorld(stage: HTMLElement, visit: (id: string) => void, fal
       .lerp(warm, sunset * 0.47)
       .lerp(night, dark * 0.52 + winter * 0.08)
     sky.groundColor.set('#f3c490').lerp(day, winter).lerp(night, dark)
-    sky.intensity = 1.77 - 0.13 * dark + 0.31 * flash - 0.26 * rain
+    const celestial = climate.sky
+    const direct = celestial.sun.y > 0
+    const source = direct ? celestial.sun : celestial.moon
+    const moonlight = env.illuminated * T.MathUtils.smoothstep(celestial.moon.y, 0, 0.23)
+    const daylight = T.MathUtils.smoothstep(celestial.sun.y, 0, 0.09)
+    const transmission = 1 - 0.94 * cloud * cloud
+    sky.intensity = 1.94 - 0.38 * dark + 0.31 * flash - 0.24 * rain + 0.22 * cloud
+    // Soft portrait fill faces the opposite side from the key light.
+    kicker.position.set(-source.x, 0.6, -source.z + 0.35)
+    kicker.intensity = mode ? 0 : 0.74 - 0.06 * dark
+    kicker.color.copy(day).lerp(night, dark)
     sun.intensity =
-      (2.48 + 0.28 * summer - 0.43 * sunset) * (1 - 0.59 * cloud) * (1 - 0.34 * dark) + 0.61 * flash
-    sun.color
-      .set('#fff0ce')
-      .lerp(warm, 0.1 + sunset * 0.62)
-      .lerp(day, winter)
-      .lerp(night, dark)
+      transmission *
+      (direct ? (2.2 + 0.6 * summer + 0.46 * celestial.sun.y) * daylight : 0.86 * moonlight * dark)
+    if (direct) sun.color.set('#fff3de').lerp(warm, sunset * 0.9)
+    else sun.color.set('#accaff')
+    sun.shadow.radius = (low ? 1.1 : 1.65) + 1.2 * cloud + 1.15 * sunset
     haze.color
       .set('#ffe3b9')
       .lerp(day, winter * 0.75 + rain * 0.23)
@@ -334,13 +353,21 @@ export function createWorld(stage: HTMLElement, visit: (id: string) => void, fal
     }
     audio.update(true, mode ? pos.x : 0, mode ? pos.z : 0, env)
     if (
-      now - shadowTime > (mode && Math.abs(ride.speed) > 0.01 ? 32 : 64) ||
+      now - shadowTime > (low ? 88 : mode && Math.abs(ride.speed) > 0.01 ? 32 : 64) ||
       renderer.shadowMap.needsUpdate
     ) {
-      const sx = mode ? Math.round(pos.x) : 0,
-        sz = mode ? Math.round(pos.z) : 0
-      sun.position.set(sx - 8 + env.sun * 3, 5.3 + env.sun * 6.4, sz + 4.8)
-      sun.target.position.set(sx, 0, sz)
+      // Snap the local shadow volume to the light's texel grid so moving
+      // the mount doesn't make static scenery shimmer.
+      const center = sun.target.position
+      center.set(mode ? sample.x : 0, mode ? ground(sample.x, sample.z) + 0.65 : 1, mode ? sample.z : 0)
+      const texel = 12 / sun.shadow.mapSize.x
+      const across = vec.set(source.z, 0, -source.x).normalize()
+      const horizontal = center.dot(across)
+      center.addScaledVector(across, Math.round(horizontal / texel) * texel - horizontal)
+      const vertical = across.crossVectors(source, across)
+      const height = center.dot(vertical)
+      center.addScaledVector(vertical, Math.round(height / texel) * texel - height)
+      sun.position.copy(center).addScaledVector(source, 30)
       sun.target.updateMatrixWorld()
       renderer.shadowMap.needsUpdate = true
       shadowTime = now
@@ -519,6 +546,7 @@ export function createWorld(stage: HTMLElement, visit: (id: string) => void, fal
     lighting(n: Climate) {
       theme = n.time
       climate.set(n)
+      renderer.shadowMap.needsUpdate = true
 
       dirty = true
     },

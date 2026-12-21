@@ -278,6 +278,7 @@ export function routePost(
       y + 1.306 * size,
       z + s * 0.05 * size * Math.cos(yaw),
     )
+    m.receiveShadow = true
     m.name = 'Highway sign · ' + kind
     scene.add(m)
   }

@@ -16,9 +16,8 @@ export async function forecast(area: Area, signal: AbortSignal) {
   const params = new URLSearchParams({
     latitude: area.latitude.toFixed(1),
     longitude: area.longitude.toFixed(1),
-    current: 'temperature_2m,weather_code,cloud_cover,wind_speed_10m,is_day,precipitation,snow_depth',
+    current: 'temperature_2m,weather_code,cloud_cover,wind_speed_10m,precipitation,snow_depth',
     timezone: 'auto',
-    daily: 'sunrise,sunset',
     forecast_days: '1',
     timeformat: 'unixtime',
   })
@@ -29,15 +28,12 @@ export async function forecast(area: Area, signal: AbortSignal) {
     cache: 'no-store',
   })
   if (!response.ok) throw Error('Forecast unavailable')
-  const { current: c, daily, timezone } = await response.json()
+  const { current: c, timezone } = await response.json()
   if (
     !c ||
     typeof timezone !== 'string' ||
     !skyCode(c.weather_code) ||
-    ![c.temperature_2m, c.wind_speed_10m, c.cloud_cover, c.time, c.precipitation].every(
-      Number.isFinite,
-    ) ||
-    ![0, 1].includes(c.is_day)
+    ![c.temperature_2m, c.wind_speed_10m, c.cloud_cover, c.time, c.precipitation].every(Number.isFinite)
   )
     throw Error('Incomplete forecast')
   const date = new Intl.DateTimeFormat('en-US', {
@@ -52,10 +48,6 @@ export async function forecast(area: Area, signal: AbortSignal) {
     south: area.latitude < 0,
     celsius: Math.round(c.temperature_2m),
     sky: skyCode(c.weather_code),
-    sunrise: daily?.sunrise?.[0] as number | undefined,
-    sunset: daily?.sunset?.[0] as number | undefined,
-    at: c.time as number,
-    daylight: !!c.is_day,
     precipitation: c.precipitation as number,
     depth: Number.isFinite(c.snow_depth) ? Number(c.snow_depth) : 0,
     cloud: Math.max(0, Math.min(1, c.cloud_cover / 100)),
@@ -63,17 +55,6 @@ export async function forecast(area: Area, signal: AbortSignal) {
   }
 }
 export type Forecast = Awaited<ReturnType<typeof forecast>>
-
-export function sunPhase(f: Forecast, hour: number) {
-  const { sunrise, sunset, at } = f
-  if (sunrise && sunset && sunset > sunrise) {
-    if (at < sunrise - 1200 || at > sunset + 1800) return 6
-    if (at < sunrise + 2400) return 1
-    if (at >= sunset - 1200) return 5
-    if (at >= sunset - 5400) return 4
-  }
-  return f.daylight ? (hour < 12 ? 2 : 3) : 6
-}
 
 // Only a coarse grid point survives the location callback, in this tab's memory.
 export function localSky(changed: () => void) {
@@ -154,6 +135,9 @@ export function localSky(changed: () => void) {
     )
   }
   return {
+    get area() {
+      return area
+    },
     get reading() {
       return reading
     },

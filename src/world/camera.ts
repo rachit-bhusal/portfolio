@@ -73,7 +73,7 @@ export function rig(
     delay = 0.7
     if (view !== 0 && view !== 3) view = 3
     az += (px - e.clientX) * 0.006
-    el = T.MathUtils.clamp(el + (e.clientY - py) * 0.006, 0.08, 1.495)
+    el = T.MathUtils.clamp(el + (e.clientY - py) * 0.006, -1.48, 1.495)
     px = e.clientX
     py = e.clientY
   }
@@ -171,6 +171,8 @@ export function rig(
     const narrow = 1 - T.MathUtils.smoothstep(camera.aspect, 0.47, 0.73)
     const dist =
       [3.34 + arrival * (1.53 + 2.18 * narrow), 8.2, 3.1, 2.76, 18][view] * range * (portrait ? 1.23 : 1)
+    // Past the horizon, tilt the view up without driving the boom underground.
+    const boomPitch = Math.max(0.06, pitch)
     // Only shorten the boom. The mount's vertical gait cycle and ground normals never rotate this frame.
     let limit = dist
     if (!wide)
@@ -181,7 +183,7 @@ export function rig(
           along = dx * direction.x + dz * direction.z
         if (along < 0.4 || along > dist + r || Math.abs(dx * direction.z - dz * direction.x) > r + 0.13)
           continue
-        if (along * Math.tan(pitch) < Math.max(1, r * 2.1))
+        if (along * Math.tan(boomPitch) < Math.max(1, r * 2.1))
           limit = Math.min(limit, Math.max(dist * 0.76, along - r - 0.15))
       }
     boom = init ? limit : T.MathUtils.damp(boom, limit, limit < boom ? 6 : 3.4, dt)
@@ -191,9 +193,10 @@ export function rig(
         ? fov
         : T.MathUtils.damp(camera.fov, fov, 7, dt)
       : 49
-    camera.position.copy(focus).addScaledVector(direction, Math.cos(pitch) * boom)
-    camera.position.y += Math.sin(pitch) * boom
+    camera.position.copy(focus).addScaledVector(direction, Math.cos(boomPitch) * boom)
+    camera.position.y += Math.sin(boomPitch) * boom
     camera.lookAt(focus)
+    camera.rotateX(boomPitch - pitch)
     camera.updateProjectionMatrix()
     camera.updateMatrixWorld()
   }

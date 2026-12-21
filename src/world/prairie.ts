@@ -116,9 +116,10 @@ export function vista(surface: T.Material) {
   const flock = birds.mesh()
   const hills = b.mesh()
   hills.renderOrder = 4
-  group.add(hills, dirt(field, surface, 0.41), front.mesh(), flock)
+  const fence = front.mesh()
+  group.add(hills, dirt(field, surface, 0.41), fence, flock)
   group.traverse((m) => {
-    m.castShadow = false
+    m.castShadow = m === fence || m === hills || m.name.startsWith('Highway sign ·')
   })
   return {
     group,

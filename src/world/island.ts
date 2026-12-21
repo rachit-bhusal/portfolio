@@ -272,7 +272,7 @@ export function island(scene: T.Group, soil: T.Material) {
   const pine = new Batch()
   fir(pine, 0, 0, 1, rand)
   for (const [x, z, angle, kind, size] of signposts)
-    routePost(scene, land, x, y(x, z), z, angle, size, kind)
+    routePost(scene, posts, x, y(x, z), z, angle, size, kind)
   const prototype = pine.mesh(),
     forest = new T.InstancedMesh(prototype.geometry, prototype.material, trees.length + 112),
     dummy = new T.Object3D()

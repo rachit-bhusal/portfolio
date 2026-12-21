@@ -23,13 +23,15 @@ npm run build
 npm run preview
 ```
 
-With the preview running on port 4173, run `npm test` in another terminal. The suite uses an installed Chrome browser. Set `BASE_URL` to override the local address or `CHROME_CHANNEL` to select another installed Chromium channel. Use the default email-draft configuration for browser tests. The separate API tests mock the mail service and send no email. The browser suite updates the PNG files in `docs`.
+With the preview running on port 4173, run `npm test` in another terminal. Run `node tests/sky.mjs` to check lunar phases, sun positions, orbital camera projection and cloud drift. The suite uses an installed Chrome browser. Set `BASE_URL` to override the local address or `CHROME_CHANNEL` to select another installed Chromium channel. Use the default email-draft configuration for browser tests. The separate API tests mock the mail service and send no email. The browser suite updates the PNG files in `docs`.
 
 ## Explore
 
 On the homepage, Rachit lifts his hat to greet visitors. Press Escape or select a destination to skip the greeting. Hover a destination or focus it with the keyboard to see the rider throw the lasso. Click at any point to travel. Hover, tap or focus the developer hat for a greeting. During exploration, the navigation uses simple highlights and the rope is removed. Sound starts muted. Use the speaker button to enable the rope, hoofbeats, whinny and ambient sounds.
 
 **Environment** uses [Open-Meteo](https://open-meteo.com/) for current conditions in Russellville, Arkansas. The scene refreshes about every 15 minutes while visible. **Use my location** asks for browser permission and sends coordinates rounded to 0.1° directly to Open-Meteo. The site keeps only that approximate area in memory for this visit. Selecting **Use Russellville**, changing the weather manually or reloading drops the area. If live data is unavailable, the panel labels the simulated fallback.
+
+With **Time → Automatic**, the sun and moon follow the real clock at the active location even if the weather request fails. Check the compass bearing, height and lunar phase in **Environment**. In exploration, drag upward past the horizon to see the overhead sky. Drag back down to return to the trail. The disks are slightly enlarged for readability, and clouds and stars are artistic simulations.
 
 Use the season, weather and time menus to override automatic settings. The scene uses local sunrise, sunset and time zone, with seasons reversed in the southern hemisphere. Close the panel to see the transition. Reduced motion skips the transition and disables lightning and the lasso.
 
@@ -97,6 +99,9 @@ For direct delivery on Vercel, set the server variables `RESEND_API_KEY` and `CO
 The endpoint checks input, origin, length, a honeypot and a per-instance submission limit. For sustained public traffic, configure persistent rate limiting at the hosting layer. If delivery cannot be confirmed, the form offers a mail draft. Vite preview alone does not run Vercel functions.
 
 ## Research and assets
+
+- [Astronomy Engine](https://github.com/cosinekitty/astronomy) by Don Cross calculates the apparent positions, lunar phase and solar events locally. [MIT license](public/licenses/astronomy-engine.txt)
+- The Moon uses the [CGI Moon Kit](https://science.nasa.gov/svs/cgi-moon-kit/) color map (lroc_color_poles_1k.jpg). Credit to NASA's Scientific Visualization Studio, Ernie Wright, NASA/GSFC/Arizona State University.
 
 - [AquaScan, IEEE UEMCON 2026](https://doi.org/10.1109/UEMCON70256.2026.11775526) and [shrimp detection, IEEE UEMCON 2026](https://doi.org/10.1109/UEMCON70256.2026.11775546) link to their publication records. The AquaScan author manuscript, a copy of the presentation without speaker notes, rendered slides and a text preview and the shrimp progress slides are in `public/research/`. The later measurement manuscript and the joint conference study share one shrimp entry.
 - [Horse Whinny, Close, A.wav](https://freesound.org/people/InspectorJ/sounds/419231/) by InspectorJ (www.jshaw.co.uk) of Freesound.org. [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The MP3 preview plays with a slight variation in pitch and speed.

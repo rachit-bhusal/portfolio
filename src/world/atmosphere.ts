@@ -1,3 +1,4 @@
+import { firmament } from './sky'
 import * as T from 'three'
 import type { Climate } from '../climate'
 import { clay, randomizer } from './kit'
@@ -92,6 +93,7 @@ export function atmosphere(
   initial: Climate,
   audio: ReturnType<typeof countryside>,
   backdrop: T.MeshStandardMaterial,
+  redraw: () => void,
 ) {
   let target = initial
   const state = { ...initial },
@@ -180,55 +182,8 @@ export function atmosphere(
     }
   })
   const random = randomizer(146)
-  // One tiled cloud field generated once and sampled by the distant sky.
-  const c = document.createElement('canvas')
-  c.width = c.height = 512
-  const g = c.getContext('2d')!
-  for (let n = 4; n <= 128; n *= 2) {
-    const tile = document.createElement('canvas')
-    tile.width = tile.height = n
-    const a = tile.getContext('2d')!
-    for (let i = 0; i < n * n; i++) {
-      const v = Math.floor(random() * 255)
-      a.fillStyle = 'rgb(' + v + ',' + v + ',' + v + ')'
-      a.fillRect(i % n, Math.floor(i / n), 1, 1)
-    }
-    g.globalAlpha = n === 4 ? 1 : 1.9 / Math.pow(n, 0.69)
-    g.drawImage(tile, 0, 0, 512, 512)
-  }
-  const noise = new T.CanvasTexture(c)
-  noise.wrapS = noise.wrapT = T.RepeatWrapping
-  const sky = new T.Mesh(
-    new T.PlaneGeometry(2, 2),
-    new T.ShaderMaterial({
-      uniforms: { ...shared, noiseMap: { value: noise } },
-      depthWrite: false,
-      vertexShader: 'varying vec2 coord; void main(){coord=uv;gl_Position=vec4(position.xy,1.,1.);}',
-      fragmentShader: `
-  varying vec2 coord;uniform sampler2D noiseMap;uniform vec4 weatherMix,lights,seasonMix;
-  void main(){
-    vec2 uv=coord;float night=lights.y, sunset=lights.w,cloud=weatherMix.w;
-    vec3 top=mix(vec3(.26,.62,.87),vec3(.64,.67,.76),weatherMix.x);
-    top=mix(top,vec3(.55,.32,.42),sunset);
-    vec3 col=mix(vec3(1.,.91,.72),top,smoothstep(.48,1.08,uv.y));
-    col=mix(col,vec3(1.,.55,.25),sunset*.73*(1.-smoothstep(.62,1.,uv.y)));
-    col=mix(col,mix(vec3(.2,.27,.42),vec3(.028,.064,.15),uv.y),night);
-    float disc=length((uv-vec2(.81,.79))*vec2(1.58,1.));
-    col+=vec3(1.,.71,.28)*exp(-disc*9.)*.31*(1.-night);
-    col=mix(col,mix(vec3(1.,.97,.82),vec3(.97,.96,1.),night),1.-smoothstep(.033,.037,disc));
-    float field=texture2D(noiseMap,vec2(uv.x*.82+lights.x*.003*weatherMix.z,uv.y*1.52)).r;
-    float opacity=smoothstep(.59-cloud*.39,.78-cloud*.35,field);
-    vec3 vapor=mix(vec3(1.,.99,.96),vec3(.38,.44,.52),cloud*cloud);
-    vapor*=.66+field*.62;
-    col=mix(col,vapor*(1.-night*.69),min(.95,opacity*.69+cloud*.22)*smoothstep(.034,.22,disc+.046));
-    col*=1.-weatherMix.y*.28;
-    gl_FragColor=vec4(col,1.);
-  }`,
-    }),
-  )
-  sky.frustumCulled = false
-  sky.renderOrder = 1000
-  scene.add(sky)
+  const sky = firmament(scene, initial, weather, lights, redraw)
+  let drift = 0
   const buffer = new T.BufferGeometry()
   buffer.setAttribute(
     'position',
@@ -246,7 +201,7 @@ export function atmosphere(
     float rain=weatherMix.y;
     float a=lights.x*mix(.106,1.28,rain);
     float y=fract(position.y-a*(.86+.25*position.x));
-    vec2 xz=position.xz+vec2(lights.x*.034*weatherMix.z+.012*sin(lights.x+position.x*67.),0.);
+    vec2 xz=position.xz+vec2(amount.y+.012*sin(lights.x+position.x*67.),0.);
     vec3 p=vec3((fract(xz.x)-.5)*13.,y*6.,(xz.y-.5)*13.)+origin;
     vec4 v=viewMatrix*vec4(p,1.);
     gl_Position=projectionMatrix*v;
@@ -323,9 +278,6 @@ export function atmosphere(
     'wind',
     'cloud',
     'mist',
-    'night',
-    'sunset',
-    'sun',
     'cover',
     'festive',
   ] as const
@@ -340,16 +292,15 @@ export function atmosphere(
     reduce: boolean,
   ) {
     for (const k of keys) {
-      const rate =
-        k === 'night' || k === 'sunset' || k === 'sun'
-          ? 1.32
-          : ['rain', 'snow', 'storm', 'cloud', 'mist'].includes(k)
-            ? 0.89
-            : 0.63
+      const rate = ['rain', 'snow', 'storm', 'cloud', 'mist'].includes(k) ? 0.89 : 0.63
       state[k] = reduce ? target[k] : T.MathUtils.damp(state[k], target[k], rate, dt)
     }
     const s = state,
       wind = 0.23 + 1.19 * s.wind + 0.19 * Math.sin(0.8 * t) + 0.52 * s.storm
+    sky.update(dt, wind, reduce)
+    s.night = 1 - T.MathUtils.smoothstep(sky.sun.y, -0.175, 0.025)
+    s.sunset = (1 - T.MathUtils.smoothstep(sky.sun.y, 0.035, 0.285)) * (1 - s.night)
+    if (!reduce) drift += dt * wind * 0.034
     seasons.set(s.spring, s.summer, s.fall, s.bare)
     weather.set(s.cover, s.rain, wind, s.cloud)
     lights.set(t, s.night, s.winter, s.sunset)
@@ -358,7 +309,7 @@ export function atmosphere(
       h = home ? 0 : ground(x, z)
     rider.set(x, h, z)
     const amount = flakes.material.uniforms.amount.value
-    amount.set(s.snow, 0, low ? 0.74 : 1, 0)
+    amount.set(s.snow, drift, low ? 0.74 : 1, 0)
     flakes.material.uniforms.origin.value.set(x, h, z + (home ? 1.35 : 0))
     flakes.visible = Math.max(s.rain, s.snow) > 0.01
     buffer.setDrawRange(0, low ? 1800 : 4800)
@@ -420,12 +371,15 @@ export function atmosphere(
   }
   return {
     state,
+    sky,
     update,
     set(s: Climate) {
       target = s
+      sky.set(s)
+      state.illuminated = s.illuminated
     },
     dispose() {
-      noise.dispose()
+      sky.dispose()
       grain.dispose()
       flash.geometry.dispose()
       flash.material.dispose()

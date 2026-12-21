@@ -1,4 +1,5 @@
-import { localSky, sunPhase, type Forecast } from './weather.ts'
+import { localSky, town, type Forecast } from './weather.ts'
+import { describeSky, skyAt, previewTime, timeBand } from './astronomy.ts'
 import { icon } from './icons.ts'
 export const seasons = ['Automatic', 'Spring', 'Summer', 'Autumn', 'Winter']
 export const weather = [
@@ -22,7 +23,6 @@ const clock = (zone: string) =>
     day: 'numeric',
     hour: 'numeric',
     hourCycle: 'h23',
-    minute: 'numeric',
     timeZone: zone,
   })
 const stamp = (zone: string) =>
@@ -49,35 +49,25 @@ export function settings() {
   }
   return s
 }
-export function resolve(s: Preferences, now = new Date(), live?: Forecast) {
+export function resolve(s: Preferences, now = new Date(), live?: Forecast, area = town) {
   const f = s.weather ? undefined : live
-  const local = clock(f?.timezone ?? tz)
-  const parts = Object.fromEntries(local.formatToParts(now).map((i) => [i.type, +i.value]))
-  const { year, month, day, hour, minute } = parts
+  const local = clock(f?.timezone ?? (area === town ? tz : 'UTC'))
+  const parts = Object.fromEntries(
+    local
+      .formatToParts(!f && area !== town ? new Date(+now + area.longitude * 240000) : now)
+      .map((i) => [i.type, +i.value]),
+  )
+  const { year, month, day, hour } = parts
   const start = month - (month % 3) - 1
   const progress = s.season
     ? 0.51
     : (Date.UTC(year, month - 1, day, hour) - Date.UTC(year, start, 1)) /
       (Date.UTC(year, start + 3, 1) - Date.UTC(year, start, 1))
-  const season = s.season || Math.floor(((month + (f?.south ? 6 : 0)) % 12) / 3) || 4
-  const h = hour + minute / 60,
-    solar = season === 4 ? -1 : season === 2 ? 1 : 0
-  const time =
-    s.time ||
-    (f && sunPhase(f, h)) ||
-    (h < 5.95 - solar * 0.7
-      ? 6
-      : h < 7.6 - solar * 0.7
-        ? 1
-        : h < 12
-          ? 2
-          : h < 16 + solar * 1.3
-            ? 3
-            : h < 17.5 + solar * 1.3
-              ? 4
-              : h < 18.5 + solar * 1.3
-                ? 5
-                : 6)
+  const season =
+    s.season || Math.floor(((month + ((f?.south ?? area.latitude < 0) ? 6 : 0)) % 12) / 3) || 4
+  const instant = s.time ? previewTime(area, Date.UTC(year, month - 1, day), s.time) : now.getTime()
+  const sample = skyAt(area, instant)
+  const time = s.time || timeBand(sample)
   const pattern = (day * 7 + month + Math.floor(hour / 6)) % 12
   const sky =
     s.weather ||
@@ -101,6 +91,8 @@ export function resolve(s: Preferences, now = new Date(), live?: Forecast) {
         : 0
   const autumn = season === 3 ? Math.min(1, 0.13 + progress * 2.35) : 0
   return {
+    ...sample,
+    automatic: !s.time,
     season,
     sky,
     time,
@@ -140,7 +132,6 @@ export function resolve(s: Preferences, now = new Date(), live?: Forecast) {
                 : 0,
     night: time === 6 ? 1 : 0,
     sunset: time === 5 ? 1 : time === 1 ? 0.72 : time === 4 ? 0.34 : 0,
-    sun: [0, 0.14, 0.53, 1, 0.38, 0.14, 0.2][time],
     festive: month === 12 && season === 4 ? 1 : 0,
   }
 }
@@ -154,7 +145,7 @@ export function climateUI(panel: HTMLElement, apply: (state: Climate) => void) {
   const quick = document.querySelector<HTMLButtonElement>('[data-action=sun]')!
   function update() {
     const f = prefs.weather ? undefined : live.reading
-    state = resolve(prefs, new Date(), f)
+    state = resolve(prefs, new Date(), f, live.area)
     const glyph = [
       '',
       state.night ? 'clearNight' : 'clear',
@@ -176,7 +167,11 @@ export function climateUI(panel: HTMLElement, apply: (state: Climate) => void) {
       const location = live.personal ? 'Your area' : 'Russellville, Arkansas'
       card.querySelector('strong')!.textContent = location
       card.querySelector('time')!.textContent =
-        stamp(f?.timezone ?? tz).format(new Date()) + ' · ' + seasons[state.season]
+        (prefs.time ? 'Preview · ' : '') +
+        stamp(f?.timezone ?? (live.personal ? 'UTC' : tz)).format(new Date(state.instant)) +
+        ' · ' +
+        seasons[state.season]
+      card.querySelector('.celestial')!.textContent = describeSky(state)
       card.querySelector('.forecast')!.textContent =
         weather[state.sky] +
         ' · ' +
@@ -205,7 +200,7 @@ export function climateUI(panel: HTMLElement, apply: (state: Climate) => void) {
   }
   function open() {
     const body = panel.querySelector<HTMLElement>('.inside')!
-    body.innerHTML = `<div class="forecastBox"><div class="sky-line"><strong></strong><b class="temperature"></b></div><time></time><small class="forecast"></small><div class="sky-line"><span role="status" class="wx-status"></span><button id="locate" type="button"></button></div><small class="credit">Weather by <a href="https://open-meteo.com/" target="_blank" rel="noopener noreferrer">Open-Meteo</a>. Using your location shares a rounded area for this visit.</small></div><div class="seasonCards">${seasons
+    body.innerHTML = `<div class="forecastBox"><div class="sky-line"><strong></strong><b class="temperature"></b></div><time></time><small class="forecast"></small><small class="celestial"></small><div class="sky-line"><span role="status" class="wx-status"></span><button id="locate" type="button"></button></div><small class="credit">Weather by <a href="https://open-meteo.com/" target="_blank" rel="noopener noreferrer">Open-Meteo</a>. Using your location shares a rounded area for this visit.</small></div><div class="seasonCards">${seasons
       .slice(1)
       .map(
         (name, i) =>
